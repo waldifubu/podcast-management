@@ -1,0 +1,4 @@
+/* Bootstrap provides the base styles. Add only app-specific rules here. */
+body {
+    background-color: var(--bs-tertiary-bg);
+}
