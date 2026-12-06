@@ -15,6 +15,7 @@ use App\Processor\RadioplayProcessor;
 use App\Service\InvalidUploadPathException;
 use App\Service\MediaUploader;
 use App\Service\MediaUrlResolver;
+use App\StorageProvider\AbstractNodeServiceStorageProvider;
 use App\StorageProvider\GoogleCloudStorageProvider;
 use App\StorageProvider\LocalfileProvider;
 use App\StorageProvider\StorageProviderRegistry;
@@ -40,7 +41,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 final class MediaController extends AbstractController
 {
     /**
-     * Uploads the cover of a series and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google" or "terabox") and "path" (folder below the storage root). All are required.
+     * Uploads the cover of a series and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google", "terabox" or "filen") and "path" (folder below the storage root; optional when the series has a preferred path).
      */
     #[Route('/api/series/{id}/cover', name: 'api_series_cover_upload', requirements: ['id' => Requirement::UUID], methods: [Request::METHOD_POST], format: 'json')]
     #[IsCsrfTokenValid('media', tokenKey: '_token')]
@@ -51,11 +52,11 @@ final class MediaController extends AbstractController
             $series->cover = $cover;
 
             return $old;
-        }, $urls->describeCover(...));
+        }, $urls->describeCover(...), $series->preferredPath);
     }
 
     /**
-     * Uploads the cover of an episode and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google" or "terabox") and "path" (folder below the storage root). All are required.
+     * Uploads the cover of an episode and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google", "terabox" or "filen") and "path" (folder below the storage root). All are required.
      */
     #[Route('/api/episodes/{id}/cover', name: 'api_episode_cover_upload', requirements: ['id' => Requirement::UUID], methods: [Request::METHOD_POST], format: 'json')]
     #[IsCsrfTokenValid('media', tokenKey: '_token')]
@@ -66,7 +67,7 @@ final class MediaController extends AbstractController
             $episode->cover = $cover;
 
             return $old;
-        }, $urls->describeCover(...));
+        }, $urls->describeCover(...), $episode->series->preferredPath);
     }
 
     /**
@@ -82,7 +83,7 @@ final class MediaController extends AbstractController
             $episode->radioplay = $radioplay;
 
             return $old;
-        }, $urls->describeRadioplay(...));
+        }, $urls->describeRadioplay(...), $episode->series->preferredPath);
     }
 
     /**
@@ -92,9 +93,10 @@ final class MediaController extends AbstractController
      * @template T of Cover|Radioplay
      *
      * @param \Closure(T): ?T            $attach   sets the new entity on its owner and returns the old one
-     * @param \Closure(T): array<string, mixed> $describe returns the data for the answer
+     * @param \Closure(T): array<string, mixed> $describe    returns the data for the answer
+     * @param ?string                           $defaultPath the preferred path of the series, used when the request has no path
      */
-    private function uploadMedia(Request $request, MediaProcessorInterface $processor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, \Closure $attach, \Closure $describe): JsonResponse
+    private function uploadMedia(Request $request, MediaProcessorInterface $processor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, \Closure $attach, \Closure $describe, ?string $defaultPath = null): JsonResponse
     {
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
@@ -111,7 +113,7 @@ final class MediaController extends AbstractController
         $provider = $providers->get($storage);
 
         try {
-            $media = $uploader->upload($file, $processor, $provider, $storage, $request->request->getString('path'));
+            $media = $uploader->upload($file, $processor, $provider, $storage, '' !== trim($request->request->getString('path')) ? $request->request->getString('path') : (string) $defaultPath);
         } catch (InvalidUploadPathException $exception) {
             return new JsonResponse(['violations' => [['propertyPath' => 'path', 'title' => $exception->getMessage()]]], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (InvalidMediaException $exception) {
@@ -162,6 +164,20 @@ final class MediaController extends AbstractController
         }
         if ($provider instanceof GoogleCloudStorageProvider) {
             return $this->googleFile($request, $provider, $file);
+        }
+
+        if ($provider instanceof AbstractNodeServiceStorageProvider) {
+            if (!$provider->canDeliver()) {
+                return new JsonResponse(['error' => \sprintf('Delivering files from "%s" is not configured: the signing key is missing.', $file->storage->value)], Response::HTTP_NOT_IMPLEMENTED);
+            }
+
+            // The Node service behind nginx (TeraBox, Filen) delivers the file with range support. The signature lasts a day, so apps that keep
+            // the redirect target for a while still get the file. 302: the storage can change later.
+            $response = new RedirectResponse($provider->signedUrl($file->storageKey, new \DateTimeImmutable('+24 hours')), Response::HTTP_FOUND);
+            $response->setPublic();
+            $response->setMaxAge(300);
+
+            return $response;
         }
 
         if (!$provider instanceof LocalfileProvider) {

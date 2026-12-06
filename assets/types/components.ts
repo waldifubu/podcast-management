@@ -112,6 +112,8 @@ export interface MediaUploadFormProps<T> {
     uploadUrl: string;
     csrfToken: string;
     rules: MediaUploadRules;
+    /** The preferred path of the series. The path field starts with it. */
+    defaultPath?: string | null;
     /** True when the episode already has a file: the file field then says "Replace with". */
     hasCurrent: boolean;
     onUploaded: (uploaded: T) => void;
@@ -123,6 +125,8 @@ export interface RadioplayUploadCardProps {
     csrfToken: string;
     /** The current radioplay, or null. */
     radioplay: RadioplayInfo | null;
+    /** The preferred path of the series. The path field starts with it. */
+    defaultPath?: string | null;
 }
 
 export interface CoverUploadCardProps {
@@ -135,6 +139,8 @@ export interface CoverUploadCardProps {
     csrfToken: string;
     /** The current cover, or null. */
     cover: CoverInfo | null;
+    /** The preferred path of the series. The path field starts with it. */
+    defaultPath?: string | null;
 }
 
 export interface PersonAvatarProps {

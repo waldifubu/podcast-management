@@ -27,7 +27,7 @@ const rules: MediaUploadRules = {
 /**
  * Shows the current radioplay of the episode and uploads a new one. A new radioplay replaces the old one.
  */
-export default function RadioplayUploadCard({ uploadUrl, csrfToken, radioplay: initialRadioplay }: RadioplayUploadCardProps) {
+export default function RadioplayUploadCard({ uploadUrl, csrfToken, radioplay: initialRadioplay, defaultPath }: RadioplayUploadCardProps) {
     const [radioplay, setRadioplay] = useState<RadioplayInfo | null>(initialRadioplay);
 
     return (
@@ -63,6 +63,7 @@ export default function RadioplayUploadCard({ uploadUrl, csrfToken, radioplay: i
                     uploadUrl={uploadUrl}
                     csrfToken={csrfToken}
                     rules={rules}
+                    defaultPath={defaultPath}
                     hasCurrent={radioplay !== null}
                     onUploaded={setRadioplay}
                 />

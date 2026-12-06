@@ -158,6 +158,7 @@ export default function SeriesDetailPage() {
                 uploadUrl={api.seriesCover(series.id)}
                 csrfToken={csrfTokens.media}
                 cover={series.cover}
+                defaultPath={series.preferredPath}
             />
 
             <div className="d-flex align-items-center justify-content-between mb-2 mt-4">

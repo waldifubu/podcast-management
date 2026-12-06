@@ -34,12 +34,12 @@ const checkForm = (file: File | null, storage: string, path: string, checkFile: 
  * The upload form of a media file (multipart POST): storage and path are required, the file is checked in the browser
  * (the server checks it again), and a progress bar shows the upload. The cover and the radioplay card use it.
  */
-export default function MediaUploadForm<T extends { storageKey: string }>({ uploadUrl, csrfToken, rules, hasCurrent, onUploaded }: MediaUploadFormProps<T>) {
+export default function MediaUploadForm<T extends { storageKey: string }>({ uploadUrl, csrfToken, rules, defaultPath, hasCurrent, onUploaded }: MediaUploadFormProps<T>) {
     const id = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const [file, setFile] = useState<File | null>(null);
     const [storage, setStorage] = useState("");
-    const [path, setPath] = useState("");
+    const [path, setPath] = useState(defaultPath ?? "");
     // The checks run when a field changes; untouched empty fields show their error only after a submit.
     const [submitted, setSubmitted] = useState(false);
     const [errors, setErrors] = useState<FieldErrorMap<UploadField>>({});

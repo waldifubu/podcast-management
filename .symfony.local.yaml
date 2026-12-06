@@ -11,6 +11,13 @@ workers:
     vite:
         cmd: ['pnpm', 'run', 'dev']
 
+    terabox:
+        cmd: ['pnpm', 'terabox']
+        watch: ['terabox-api.js']
+
+    filen:
+        cmd: ['pnpm', 'filen']
+        watch: ['filen-api.js']
     # Consume async messages, and restart the worker when the code changes
     #messenger_consume_async:
     #    cmd: ['symfony', 'console', 'messenger:consume', 'async']

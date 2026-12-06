@@ -39,6 +39,9 @@ export const seriesHelp: Record<SeriesHelpField, string> = {
     people:
         "The regular team of the show, such as the hosts (podcast:person in the channel). Each person has a group and a role in this show, and the same person can be listed with several roles. " +
         "The team is listed on every episode.",
+    preferredPath:
+        "The folder below the storage root that the upload forms suggest for the cover of this podcast and for the covers and radioplays of its episodes, such as night-stories/media. " +
+        "Lowercase letters, digits, - and _, folders separated by /. Leave it empty to type the path at every upload. You can still change the path in the upload form.",
     ttl: "The number of minutes the feed can stay cached before podcast apps and feed readers refresh it from the source (the ttl tag of RSS 2.0).",
     frequency:
         "How often new episodes appear (podcast:updateFrequency). Podcast apps use it to show the release schedule and to decide when to check the feed.\n\n" +

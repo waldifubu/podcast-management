@@ -99,19 +99,21 @@ export default function EpisodeFormPage({ mode }: FormPageProps) {
                 initialValues={initialValues}
             />
             {mode === "edit" && episodeState.status === "loaded" && (
-                <RadioplayUploadCard
-                    key={`radioplay-${episodeId}`}
-                    uploadUrl={api.episodeRadioplay(episodeId)}
-                    csrfToken={csrfTokens.media}
-                    radioplay={episodeState.data.radioplay}
-                />
-            )}
-            {mode === "edit" && episodeState.status === "loaded" && (
                 <CoverUploadCard
                     key={episodeId}
                     uploadUrl={api.episodeCover(episodeId)}
                     csrfToken={csrfTokens.media}
                     cover={episodeState.data.cover}
+                    defaultPath={seriesData.preferredPath}
+                />
+            )}
+            {mode === "edit" && episodeState.status === "loaded" && (
+                <RadioplayUploadCard
+                    key={`radioplay-${episodeId}`}
+                    uploadUrl={api.episodeRadioplay(episodeId)}
+                    csrfToken={csrfTokens.media}
+                    radioplay={episodeState.data.radioplay}
+                    defaultPath={seriesData.preferredPath}
                 />
             )}
         </>

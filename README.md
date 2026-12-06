@@ -132,7 +132,7 @@ A person has the fields of `podcast:person`: name (required, up to 128 character
 
 - **Podcast:** the form has a "People" field with one row per person (person, group, role). The rows are stored in `series_person` (`SeriesPerson`) in the order of the list. API field: `people` of `POST /api/series` and `PUT /api/series/{id}`, returned by `GET /api/series/{id}` and `GET /api/series/{id}/details`.
 - **Episode:** the form shows the people of the podcast as read-only badges and lets you add guests with their own group and role. The guests are stored in `episode_person` (`EpisodePerson`). API field: `guests` of `POST /api/series/{id}/episodes` and `PUT /api/episodes/{id}`, returned in `values.guests` by `GET /api/episodes/{id}`.
-- **Detail page of a podcast:** the card with the details lists the people with picture (`img`, a placeholder icon when there is none or the picture does not load), name (linked to `href`) and role. The "Upload Cover" card below it is an accordion that starts closed.
+- **Detail page of a podcast:** the card with the details lists the people with picture (`img`, a placeholder icon when there is none or the picture does not load), name (linked to `href`) and role. The "Upload Cover" card below it is an accordion that starts closed. The edit page of a podcast (`/series/edit/{id}`) shows the same upload card below the form, always open, like the edit page of an episode.
 - Each entry is `{personId, group, role}`. An unknown person id, a group outside the taxonomy, a role that does not belong to the group, or the same person with the same role twice answers 422. Deleting a person deletes its assignments.
 
 ### Feed output
@@ -145,14 +145,14 @@ The database stores storage keys of media files, never URLs. `App\Service\MediaU
 
 ### Upload endpoints
 
-Multipart fields of all upload endpoints: `file`, `_token` (CSRF token `media`), `storage` (`local`, `google` or `terabox`) and `path` (folder below the storage root). All are required. The server chooses the file name: `<path>/<uuid>.<ext>`.
+Multipart fields of all upload endpoints: `file`, `_token` (CSRF token `media`), `storage` (`local`, `google`, `terabox` or `filen`) and `path` (folder below the storage root). `file`, `_token` and `storage` are required. `path` is required unless the series has a preferred path (see below). The server chooses the file name: `<path>/<uuid>.<ext>`.
 
 | Endpoint | File |
 | --- | --- |
 | `POST /api/series/{id}/cover`, `POST /api/episodes/{id}/cover` | JPEG or PNG, up to 10 MB. |
 | `POST /api/episodes/{id}/radioplay` | MP3, M4A, OGG, WAV or FLAC, up to 300 MB. The type comes from the content. getID3 reads the playing time into `durationInSeconds`. A file without a readable playing time is rejected. |
 
-The processor checks the file first, then the provider stores it, then the entity is saved. A new file replaces the old one, and the old file is deleted at its own storage after the database change succeeded. `GET /api/file/{uuid}` is public and delivers covers and radioplays. Files in the `local` storage answer range requests (HTTP 206), so audio players can seek. Files in the `google` storage are streamed through the app by `GET /api/file/{uuid}` and support range requests too (the Range header goes to Google; 206 with Content-Range, 416 for a range outside the file). The `terabox` provider answers HTTP 501.
+The processor checks the file first, then the provider stores it, then the entity is saved. A new file replaces the old one, and the old file is deleted at its own storage after the database change succeeded. `GET /api/file/{uuid}` is public and delivers covers and radioplays. Files in the `local` storage answer range requests (HTTP 206), so audio players can seek. Files in the `google` storage are streamed through the app by `GET /api/file/{uuid}` and support range requests too (the Range header goes to Google; 206 with Content-Range, 416 for a range outside the file). The `terabox` provider is described below.
 
 ### Redirect to Google (`/media/{uuid}.{ext}`)
 
@@ -160,3 +160,31 @@ The feed always contains the stable address of the app, `MEDIA_BASE_URL` or the 
 
 - `GOOGLE_PUBLIC_REDIRECT=1` (default in `.env`) switches the redirect on. With `0`, or without `GOOGLE_BUCKET_NAME`, the app streams the file itself.
 - The bucket must be publicly readable (for example `allUsers` with `roles/storage.objectViewer`), otherwise Google answers 403 for podcast apps.
+
+### TeraBox
+
+TeraBox is a storage like `local` and `google`: choose `terabox` in the upload form of a cover or a radioplay. The app does not talk to TeraBox itself. It talks to the Node service `terabox-api.js` in the project root (Express on `127.0.0.1:3100`, started with `pnpm terabox`).
+
+| Step | What happens |
+| --- | --- |
+| Upload | `TeraboxCloudStorageProvider` sends `PUT {TERABOX_API_URL}/files/{storageKey}` with `Authorization: Bearer TERABOX_API_KEY` and `X-Checksum-Sha256`. The service checks the checksum and uploads to TeraBox. Answers: 201 stored, 409 name exists, 422 wrong checksum. The app turns every other answer, and a service that is down, into HTTP 502. |
+| Delete | `DELETE {TERABOX_API_URL}/files/{storageKey}` (204, also for a file that is already gone). |
+| Delivery | `/media/{uuid}.{ext}` and `/api/file/{uuid}` answer `302` to `{TERABOX_PUBLIC_BASE_URL}/t/{storageKey}?exp={unix}&sig={hex}`. The signature is `HMAC-SHA256(TERABOX_SIGNING_KEY, "{storageKey}
+{exp}")`, valid for 24 hours. The service delivers the file with range support. |
+
+Setup: in `.env.local` set `TERABOX_API_KEY` and `TERABOX_SIGNING_KEY` to the values of `.env.terabox.local` (created by `node terabox-api.js keygen`), and `TERABOX_PUBLIC_BASE_URL` to the address of nginx (nginx passes only `/t/` on to the service). Without `TERABOX_API_KEY` uploads answer 501, without `TERABOX_SIGNING_KEY` delivery answers 501. The feed keeps the stable address `/media/{uuid}.{ext}`, so the storage can change later without touching the feed.
+
+### Preferred path
+
+The series form has an optional field "Preferred path" (`Series::$preferredPath`, API field `preferredPath`; same rule as the upload path: lowercase letters, digits, `-` and `_`, folders separated by `/`, up to 100 characters). When it is set, the "Path" field of the upload forms starts with it: for the cover of the podcast and for the cover and the radioplay of every episode of the series. The user can still change it per upload. The server uses it too when an upload request has no `path`. The storage key stays `<path>/<uuid>.<ext>`. When the field is empty, nothing changes: the path is typed at every upload.
+
+### Filen
+
+Filen works exactly like TeraBox, with its own Node service `filen-api.js` (default `http://127.0.0.1:3101`), the prefix `FILEN_` and the public path `/f/`. Both providers share the code of `AbstractNodeServiceStorageProvider`.
+
+- Upload: `PUT {FILEN_API_URL}/files/{storageKey}` with `Authorization: Bearer FILEN_API_KEY` and `X-Checksum-Sha256`. Answers: 201 stored, 409 name exists, 422 wrong checksum or empty file. Every other answer and a service that is down become HTTP 502.
+- Delete: `DELETE {FILEN_API_URL}/files/{storageKey}` (204; Filen moves the file to its trash).
+- Delivery: `/media/{uuid}.{ext}` and `/api/file/{uuid}` answer `302` to `{FILEN_PUBLIC_BASE_URL}/f/{storageKey}?exp={unix}&sig={hex}`, with `sig = HMAC-SHA256(FILEN_SIGNING_KEY, "{storageKey}
+{exp}")`, valid for 24 hours.
+- Without `FILEN_API_KEY` uploads and deletes answer 501, without `FILEN_SIGNING_KEY` delivery answers 501. Set the values in `.env.local`.
+- nginx passes only `/f/` on: `location /f/ { proxy_pass http://127.0.0.1:3101; proxy_buffering off; }`.

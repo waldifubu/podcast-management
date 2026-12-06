@@ -11,6 +11,11 @@ use App\Entity\User;
 use App\Enum\Category;
 use App\Enum\EpisodeType;
 use App\Enum\StorageType;
+use App\StorageProvider\GoogleCloudStorageProvider;
+use App\StorageProvider\LocalfileProvider;
+use App\StorageProvider\StorageProviderRegistry;
+use App\StorageProvider\TeraboxCloudStorageProvider;
+use Google\Cloud\Storage\StorageClient;
 use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -248,10 +253,16 @@ final class RssDownloadTest extends WebTestCase
         $this->entityManager->persist($radioplay);
         $this->entityManager->flush();
 
+        // The developer's .env.local may configure TeraBox: this test needs the unconfigured provider.
+        static::getContainer()->set(StorageProviderRegistry::class, new StorageProviderRegistry(
+            new LocalfileProvider(sys_get_temp_dir()),
+            new GoogleCloudStorageProvider($this->createStub(StorageClient::class), null),
+            new TeraboxCloudStorageProvider(),
+        ));
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', '/media/'.$radioplay->id.'.mp3');
 
-        // Terabox is not delivered yet (501), but the route is reachable without a login.
+        // TeraBox without a signing key answers 501, but the route is reachable without a login.
         self::assertResponseStatusCodeSame(501);
     }
 

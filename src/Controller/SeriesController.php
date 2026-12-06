@@ -76,6 +76,7 @@ final class SeriesController extends AbstractController
             'ownerName' => $series->ownerName,
             'ownerEmail' => $series->ownerEmail,
             'websiteUrl' => $series->websiteUrl,
+            'preferredPath' => $series->preferredPath,
             'cover' => null === $series->cover ? null : $mediaUrlResolver->describeCover($series->cover),
             'copyright' => $series->copyright,
             'explicit' => $series->explicit,
@@ -126,6 +127,7 @@ final class SeriesController extends AbstractController
             'ownerName' => $series->ownerName ?? '',
             'ownerEmail' => $series->ownerEmail,
             'websiteUrl' => $series->websiteUrl ?? '',
+            'preferredPath' => $series->preferredPath ?? '',
             'language' => $series->language,
             'type' => $series->type->value,
             'category' => $series->category?->value,
@@ -175,6 +177,7 @@ final class SeriesController extends AbstractController
         $series->ownerName = self::nullIfBlank($input->ownerName);
         $series->ownerEmail = trim($input->ownerEmail);
         $series->websiteUrl = self::nullIfBlank($input->websiteUrl);
+        $series->preferredPath = self::nullIfBlank($input->preferredPath);
         $series->language = $input->language;
         $series->type = $input->type;
         $series->category = $input->category;

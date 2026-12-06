@@ -26,7 +26,7 @@ const rules: MediaUploadRules = {
 /**
  * Shows the current cover and uploads a new one. A new cover replaces the old one.
  */
-export default function CoverUploadCard({ uploadUrl, csrfToken, cover: initialCover, subject = "episode", collapsible = false }: CoverUploadCardProps) {
+export default function CoverUploadCard({ uploadUrl, csrfToken, cover: initialCover, subject = "episode", collapsible = false, defaultPath }: CoverUploadCardProps) {
     const [cover, setCover] = useState<CoverInfo | null>(initialCover);
     // A collapsible card starts closed.
     const [open, setOpen] = useState(!collapsible);
@@ -62,7 +62,7 @@ export default function CoverUploadCard({ uploadUrl, csrfToken, cover: initialCo
                             <div className="d-flex gap-3 align-items-center mb-3">
                                 {cover.url !== null ? (
                                     <a href={cover.url} target="_blank" rel="noreferrer" title="Open the cover">
-                                        <img src={cover.url} alt="Current cover" className="rounded border" style={{ width: 96, height: 96, objectFit: "cover" }} />
+                                        <img src={cover.url} alt="Current cover" className="border-danger" style={{ height: 300, objectFit: "cover" }} />
                                     </a>
                                 ) : (
                                     <div
@@ -86,7 +86,7 @@ export default function CoverUploadCard({ uploadUrl, csrfToken, cover: initialCo
                             </div>
                         )}
 
-                        <MediaUploadForm<CoverInfo> uploadUrl={uploadUrl} csrfToken={csrfToken} rules={rules} hasCurrent={cover !== null} onUploaded={setCover} />
+                        <MediaUploadForm<CoverInfo> uploadUrl={uploadUrl} csrfToken={csrfToken} rules={rules} defaultPath={defaultPath} hasCurrent={cover !== null} onUploaded={setCover} />
                     </Card.Body>
                 </div>
             </Collapse>

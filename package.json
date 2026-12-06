@@ -5,7 +5,8 @@
         "dev": "vite",
         "build": "tsc && vite build",
         "typecheck": "tsc",
-        "terabox": "node --env-file-if-exists=.env.terabox.local terabox-api.js"
+        "terabox": "node --env-file-if-exists=.env.terabox.local terabox-api.js",
+        "filen": "node --env-file-if-exists=.env.filen.local filen-api.js"
     },
     "devDependencies": {
         "@types/react": "^19.3.3",
@@ -16,6 +17,7 @@
         "vite-plugin-symfony": "^8.2"
     },
     "dependencies": {
+        "@filen/sdk": "0.4.2",
         "axios": "^1.22.0",
         "bootstrap": "^5.3.9",
         "bootstrap-icons": "^1.13.2",

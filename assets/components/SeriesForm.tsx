@@ -44,6 +44,7 @@ const defaultValues: SeriesFormValues = {
     ownerName: "",
     ownerEmail: "",
     websiteUrl: "",
+    preferredPath: "",
     language: "en",
     type: "episodic",
     category: null,
@@ -116,6 +117,7 @@ export default function SeriesForm({
 
         const payload: SeriesPayload = {
             ...formData,
+            preferredPath: formData.preferredPath.trim(),
             _token: csrfToken,
             category: subCategory || mainCategory || null,
             ttl: Number(ttl),
@@ -243,6 +245,23 @@ export default function SeriesForm({
                                     isInvalid={!!errors.websiteUrl}
                                 />
                                 <FieldErrors errors={errors.websiteUrl} />
+                            </Form.Group>
+                        </Row>
+
+                        <Row>
+                            <Form.Group as={Col} className="mb-3" controlId="preferredPath">
+                                <Form.Label>
+                                    Preferred path <InfoTooltip id="preferred-path-help" text={seriesHelp.preferredPath} />
+                                </Form.Label>
+                                <Form.Control
+                                    name="preferredPath"
+                                    value={formData.preferredPath}
+                                    onChange={handleText}
+                                    placeholder="night-stories/media"
+                                    maxLength={100}
+                                    isInvalid={!!errors.preferredPath}
+                                />
+                                <FieldErrors errors={errors.preferredPath} />
                             </Form.Group>
                         </Row>
 

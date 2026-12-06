@@ -77,6 +77,15 @@ class Series
     public ?string $websiteUrl = null;
 
     /**
+     * The folder below the storage root that the upload forms of this series and its episodes suggest, such as
+     * "night-stories/media". The same rule as the upload path (MediaUploader::PATH_PATTERN). Without it, the user types the path.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    #[Assert\Regex(pattern: '#^[a-z0-9_-]+(?:/[a-z0-9_-]+)*$#', message: 'Use lowercase letters, digits, "-" and "_", folders separated by single slashes.')]
+    public ?string $preferredPath = null;
+
+    /**
      * @var list<string>
      */
     #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]

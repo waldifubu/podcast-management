@@ -42,6 +42,10 @@ final class SeriesInput
         #[Assert\Length(max: 255)]
         public readonly ?string $websiteUrl = null,
 
+        #[Assert\Length(max: 100)]
+        #[Assert\Regex(pattern: '#^[a-z0-9_-]+(?:/[a-z0-9_-]+)*$#', message: 'Use lowercase letters, digits, "-" and "_", folders separated by single slashes.')]
+        public readonly ?string $preferredPath = null,
+
         #[Assert\NotBlank]
         #[Assert\Locale]
         public readonly string $language = '',

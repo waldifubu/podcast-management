@@ -4,7 +4,6 @@ namespace App\Service;
 
 use App\Entity\Cover;
 use App\Entity\Radioplay;
-use App\Enum\StorageType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -12,7 +11,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Builds the URL of a media file. The database stores storage keys only, so the URL follows the storage when it moves.
  *
  * With MEDIA_BASE_URL (for example a CDN in front of the storage), the URL is that base plus the storage key.
- * Without it, MediaController::getFile() delivers files of local and google. Terabox has no URL yet.
+ * Without it, MediaController::getFile() delivers the files: local and google through the app, terabox by a redirect to the TeraBox service.
  */
 final readonly class MediaUrlResolver
 {
@@ -23,7 +22,7 @@ final readonly class MediaUrlResolver
     ) {
     }
 
-    public function url(Cover|Radioplay $media): ?string
+    public function url(Cover|Radioplay $media): string
     {
         if (null !== $this->baseUrl && '' !== $this->baseUrl) {
             $path = implode('/', array_map(rawurlencode(...), explode('/', $media->file->storageKey)));
@@ -31,11 +30,7 @@ final readonly class MediaUrlResolver
             return rtrim($this->baseUrl, '/').'/'.$path;
         }
 
-        if (StorageType::Terabox !== $media->file->storage) {
-            return $this->urlGenerator->generate('get_file', ['uuid' => $media->id->toRfc4122()]);
-        }
-
-        return null;
+        return $this->urlGenerator->generate('get_file', ['uuid' => $media->id->toRfc4122()]);
     }
 
     /**
@@ -43,9 +38,9 @@ final readonly class MediaUrlResolver
      * With MEDIA_BASE_URL it is the same as url(), because the storage key ends with the extension.
      * Without it the file is delivered at /media/{uuid}.{extension} (MediaController::getFile()).
      */
-    public function publicUrl(Cover|Radioplay $media): ?string
+    public function publicUrl(Cover|Radioplay $media): string
     {
-        if ((null === $this->baseUrl || '' === $this->baseUrl) && StorageType::Terabox !== $media->file->storage) {
+        if (null === $this->baseUrl || '' === $this->baseUrl) {
             $extension = strtolower(pathinfo($media->file->storageKey, \PATHINFO_EXTENSION));
             if (1 === preg_match('/^[a-z0-9]{2,5}$/', $extension)) {
                 return $this->urlGenerator->generate('get_media_file', ['uuid' => $media->id->toRfc4122(), 'extension' => $extension]);

@@ -23,6 +23,8 @@ export interface SeriesFormValues {
     ownerEmail: string;
     /** "" for none. */
     websiteUrl: string;
+    /** "" for none. */
+    preferredPath: string;
     language: string;
     type: SeriesType;
     category: string | null;
@@ -57,6 +59,7 @@ export type SeriesHelpField =
     | "author"
     | "owner"
     | "websiteUrl"
+    | "preferredPath"
     | "people"
     | "language"
     | "explicit"
@@ -117,6 +120,8 @@ export interface SeriesDetails {
     ownerName: string | null;
     ownerEmail: string;
     websiteUrl: string | null;
+    /** The default upload folder of the series and its episodes, or null. */
+    preferredPath: string | null;
     copyright: string | null;
     explicit: boolean;
     complete: boolean;

@@ -1,7 +1,7 @@
 /** A stored cover, as GET /api/episodes/{id} and the cover upload return it. */
 export interface CoverInfo {
     id: string;
-    /** "local", "google" or "terabox". */
+    /** "local", "google", "terabox" or "filen". */
     storage: string;
     storageKey: string;
     /** Null while the media storage has no public URL (MEDIA_BASE_URL). */

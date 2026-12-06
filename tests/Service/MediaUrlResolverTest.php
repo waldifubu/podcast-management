@@ -25,9 +25,12 @@ final class MediaUrlResolverTest extends KernelTestCase
         self::assertSame('/api/file/'.$cover->id, $this->resolver(null)->url($cover));
     }
 
-    public function testTeraboxFilesHaveNoUrlYet(): void
+    public function testTeraboxFilesAreDeliveredByTheApp(): void
     {
-        self::assertNull($this->resolver(null)->url(self::cover('covers/a.png', StorageType::Terabox)));
+        $cover = self::cover('covers/a.png', StorageType::Terabox);
+
+        self::assertSame('/api/file/'.$cover->id, $this->resolver(null)->url($cover));
+        self::assertSame('/media/'.$cover->id.'.png', $this->resolver(null)->publicUrl($cover));
     }
 
     public function testBaseUrlIsUsedForAllStorages(): void

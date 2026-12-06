@@ -11,4 +11,5 @@ enum StorageType: string
     case Local = 'local';
     case Google = 'google';
     case Terabox = 'terabox';
+    case Filen = 'filen';
 }
