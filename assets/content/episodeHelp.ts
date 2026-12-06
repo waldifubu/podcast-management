@@ -3,7 +3,9 @@ import type { EpisodeType } from "../types/episode";
 // Help texts of the "add episode" form. The episode type texts come from the old project.
 
 export const episodeHelp = {
-    episodeNumber: "The number of the episode (itunes:episode). The form suggests the number after the existing episodes. Serial podcasts need it.",
+    episodeNumber: "The number of the episode (podcast:episode, and itunes:episode for whole numbers). It can have decimals, such as 30.1 and 30.2 for the parts of an episode. The form suggests the number after the existing episodes. Serial podcasts need it.",
+    seasonNumber: "The season of the episode (itunes:season and podcast:season). Leave it empty when the show has no seasons. Episodes are listed by season, then by episode number.",
+    seasonName: "The title of the season, such as \"The Hound\" (the name of podcast:season).",
     explicit: "Yes shows an Explicit parental advisory for this episode in Apple Podcasts.",
     description: "Plain text that describes the episode (the description tag). Apple Podcasts accepts up to 4000 bytes.",
     content: "Like the description, but with HTML, for example links or paragraphs (content:encoded).",

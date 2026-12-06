@@ -75,7 +75,7 @@ final class SeriesControllerTest extends WebTestCase
 
     public function testDefaults(): void
     {
-        $this->postJson(['title' => 'Defaults', 'description' => 'Text', 'language' => 'en']);
+        $this->postJson(['title' => 'Defaults', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
 
         self::assertResponseStatusCodeSame(201);
         $series = static::getContainer()->get(SeriesRepository::class)->findOneBy(['slug' => 'defaults']);
@@ -88,8 +88,8 @@ final class SeriesControllerTest extends WebTestCase
 
     public function testSlugIsMadeUnique(): void
     {
-        $this->postJson(['title' => 'Night Stories', 'description' => 'One', 'language' => 'en']);
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Two', 'language' => 'en']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'One', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Two', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame('night-stories-2', json_decode((string) $this->client->getResponse()->getContent(), true)['slug']);
@@ -111,9 +111,17 @@ final class SeriesControllerTest extends WebTestCase
         self::assertSame(0, static::getContainer()->get(SeriesRepository::class)->count());
     }
 
+    public function testOwnerEmailIsRequiredAndWebsiteMustBeAUrl(): void
+    {
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en', 'ownerEmail' => '  ', 'websiteUrl' => 'not a url']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['ownerEmail', 'websiteUrl'], $this->violatedFields());
+    }
+
     public function testUnknownCategoryReturnsViolation(): void
     {
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en', 'category' => 'Unknown']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en', 'category' => 'Unknown']);
 
         // A value that does not fit the type stops the mapping before the constraints are checked.
         self::assertResponseStatusCodeSame(422);
@@ -135,7 +143,7 @@ final class SeriesControllerTest extends WebTestCase
     public function testRequestWithoutValidCsrfTokenIsRejected(): void
     {
         $this->client->setServerParameter('HTTP_ORIGIN', 'https://evil.example');
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame(0, static::getContainer()->get(SeriesRepository::class)->count());
@@ -143,7 +151,7 @@ final class SeriesControllerTest extends WebTestCase
 
     public function testShowApi(): void
     {
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en', 'keywords' => ['crime'], 'ttl' => 90]);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en', 'keywords' => ['crime'], 'ttl' => 90]);
         $id = json_decode((string) $this->client->getResponse()->getContent(), true)['id'];
 
         $this->client->request('GET', '/api/series/'.$id, server: ['HTTP_ACCEPT' => 'application/json']);
@@ -163,12 +171,14 @@ final class SeriesControllerTest extends WebTestCase
 
     public function testUpdateSeriesWithPut(): void
     {
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
         $id = json_decode((string) $this->client->getResponse()->getContent(), true)['id'];
 
         $this->postJson([
             'title' => 'Night Stories Reloaded',
             'description' => 'New text',
+            'ownerEmail' => 'new@example.com',
+            'websiteUrl' => 'https://www.example.com/night',
             'language' => 'de',
             'category' => 'Drama',
             'blocked' => true,
@@ -181,15 +191,17 @@ final class SeriesControllerTest extends WebTestCase
         self::assertSame('de', $series->language);
         self::assertSame(Category::Drama, $series->category);
         self::assertTrue($series->blocked);
+        self::assertSame('new@example.com', $series->ownerEmail);
+        self::assertSame('https://www.example.com/night', $series->websiteUrl);
         self::assertSame(1, static::getContainer()->get(SeriesRepository::class)->count());
     }
 
     public function testUpdateWithInvalidDataReturnsViolations(): void
     {
-        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'language' => 'en']);
+        $this->postJson(['title' => 'Night Stories', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en']);
         $id = json_decode((string) $this->client->getResponse()->getContent(), true)['id'];
 
-        $this->postJson(['title' => '', 'description' => 'Text', 'language' => 'en'], 'PUT', '/api/series/'.$id);
+        $this->postJson(['title' => '', 'description' => 'Text', 'ownerEmail' => 'studio@example.com', 'language' => 'en'], 'PUT', '/api/series/'.$id);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['title'], $this->violatedFields());

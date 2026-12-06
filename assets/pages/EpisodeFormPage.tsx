@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "react-router";
 import CoverUploadCard from "../components/CoverUploadCard";
+import RadioplayUploadCard from "../components/RadioplayUploadCard";
 import EpisodeForm from "../components/EpisodeForm";
 import LoadFailedAlert from "../components/LoadFailedAlert";
 import LoadingCard from "../components/LoadingCard";
@@ -18,7 +19,7 @@ const today = (): string => {
 
 /** The number after the highest existing episode number, or 1. */
 const nextEpisodeNumber = (series: SeriesDetails): number =>
-    Math.max(series.episodes.length, ...series.episodes.map((episode) => episode.episodeNumber ?? 0)) + 1;
+    Math.floor(Math.max(series.episodes.length, ...series.episodes.map((episode) => episode.episodeNumber ?? 0))) + 1;
 
 /**
  * Adds an episode (/episode/add/:seriesId), or edits one (/episode/edit/:episodeId).
@@ -69,6 +70,8 @@ export default function EpisodeFormPage({ mode }: FormPageProps) {
             ? episodeState.data.values
             : {
                   episodeNumber: nextEpisodeNumber(seriesData),
+                  seasonNumber: null,
+                  seasonName: "",
                   explicit: seriesData.explicit,
                   title: "",
                   description: "",
@@ -93,6 +96,14 @@ export default function EpisodeFormPage({ mode }: FormPageProps) {
                 onSaved={() => navigate(paths.seriesDetail(seriesId))}
                 initialValues={initialValues}
             />
+            {mode === "edit" && episodeState.status === "loaded" && (
+                <RadioplayUploadCard
+                    key={`radioplay-${episodeId}`}
+                    uploadUrl={api.episodeRadioplay(episodeId)}
+                    csrfToken={csrfTokens.media}
+                    radioplay={episodeState.data.radioplay}
+                />
+            )}
             {mode === "edit" && episodeState.status === "loaded" && (
                 <CoverUploadCard
                     key={episodeId}

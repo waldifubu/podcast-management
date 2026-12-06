@@ -8,7 +8,7 @@ namespace App\Enum;
 enum StorageType: string
 {
     /** LocalfileProvider: the uploads/ directory of the project. */
-    case H3 = 'h3';
+    case Local = 'local';
     case Google = 'google';
     case Terabox = 'terabox';
 }

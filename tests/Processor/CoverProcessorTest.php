@@ -40,7 +40,7 @@ final class CoverProcessorTest extends TestCase
         $processor = new CoverProcessor();
         $media = $processor->inspect(new UploadedFile($this->tempFile(self::png()), 'cover.png', test: true));
 
-        $cover = $processor->createEntity($media->withStorageKey('covers/2026/12/abc.png')->withStorage(StorageType::H3));
+        $cover = $processor->createEntity($media->withStorageKey('covers/2026/12/abc.png')->withStorage(StorageType::Local));
 
         self::assertInstanceOf(Cover::class, $cover);
         self::assertSame('covers/2026/12/abc.png', $cover->file->storageKey);

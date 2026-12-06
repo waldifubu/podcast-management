@@ -62,9 +62,25 @@ class Episode
     #[Assert\All([new Assert\NotBlank(), new Assert\Length(max: 50)])]
     public array $keywords = [];
 
+    /**
+     * The number of the episode. It can have decimals such as 30.1 and 30.2 for the parts of an episode:
+     * the feed writes it to podcast:episode, and to itunes:episode when it is a whole number.
+     */
+    #[ORM\Column(type: Types::FLOAT, nullable: true)]
+    #[Assert\Positive]
+    #[Assert\LessThan(100000)]
+    public ?float $episodeNumber = null;
+
+    /** The season (itunes:season and podcast:season). Null when the show has no seasons. */
     #[ORM\Column(nullable: true)]
     #[Assert\Positive]
-    public ?int $episodeNumber = null;
+    #[Assert\LessThan(1000)]
+    public ?int $seasonNumber = null;
+
+    /** The title of the season, such as "The Hound" (the name attribute of podcast:season). */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $seasonName = null;
 
     #[ORM\Column(length: 20, enumType: EpisodeType::class)]
     public EpisodeType $episodeType = EpisodeType::Full;

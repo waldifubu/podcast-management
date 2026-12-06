@@ -10,6 +10,8 @@ use App\Entity\Series;
 use App\Enum\StorageType;
 use App\Processor\CoverProcessor;
 use App\Processor\InvalidMediaException;
+use App\Processor\MediaProcessorInterface;
+use App\Processor\RadioplayProcessor;
 use App\Service\InvalidUploadPathException;
 use App\Service\MediaUploader;
 use App\Service\MediaUrlResolver;
@@ -32,52 +34,71 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
- * Uploads covers and delivers media files. The radioplay upload comes later and will use the same flow
- * (MediaUploader with RadioplayProcessor).
+ * Uploads covers and radioplays and delivers media files. Both uploads use the same flow (MediaUploader): the processor
+ * checks the file, the storage provider stores it, the entity is saved, the old file is deleted.
  */
 final class MediaController extends AbstractController
 {
     /**
-     * Uploads the cover of a series and replaces the old one. Multipart fields: "file", "_token", "storage" ("h3", "google" or "terabox") and "path" (folder below the storage root). All are required.
+     * Uploads the cover of a series and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google" or "terabox") and "path" (folder below the storage root). All are required.
      */
     #[Route('/api/series/{id}/cover', name: 'api_series_cover_upload', requirements: ['id' => Requirement::UUID], methods: [Request::METHOD_POST], format: 'json')]
     #[IsCsrfTokenValid('media', tokenKey: '_token')]
     public function uploadSeriesCover(Series $series, Request $request, CoverProcessor $coverProcessor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, MediaUrlResolver $urls): JsonResponse
     {
-        return $this->uploadCover($request, $coverProcessor, $providers, $uploader, $entityManager, $urls, static function (Cover $cover) use ($series): ?Cover {
+        return $this->uploadMedia($request, $coverProcessor, $providers, $uploader, $entityManager, static function (Cover $cover) use ($series): ?Cover {
             $old = $series->cover;
             $series->cover = $cover;
 
             return $old;
-        });
+        }, $urls->describeCover(...));
     }
 
     /**
-     * Uploads the cover of an episode and replaces the old one. Multipart fields: "file", "_token", "storage" ("h3", "google" or "terabox") and "path" (folder below the storage root). All are required.
+     * Uploads the cover of an episode and replaces the old one. Multipart fields: "file", "_token", "storage" ("local", "google" or "terabox") and "path" (folder below the storage root). All are required.
      */
     #[Route('/api/episodes/{id}/cover', name: 'api_episode_cover_upload', requirements: ['id' => Requirement::UUID], methods: [Request::METHOD_POST], format: 'json')]
     #[IsCsrfTokenValid('media', tokenKey: '_token')]
     public function uploadEpisodeCover(Episode $episode, Request $request, CoverProcessor $coverProcessor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, MediaUrlResolver $urls): JsonResponse
     {
-        return $this->uploadCover($request, $coverProcessor, $providers, $uploader, $entityManager, $urls, static function (Cover $cover) use ($episode): ?Cover {
+        return $this->uploadMedia($request, $coverProcessor, $providers, $uploader, $entityManager, static function (Cover $cover) use ($episode): ?Cover {
             $old = $episode->cover;
             $episode->cover = $cover;
 
             return $old;
-        });
+        }, $urls->describeCover(...));
+    }
+
+    /**
+     * Uploads the audio file of an episode and replaces the old one. Multipart fields as for the cover. The playing
+     * time is read from the file (getID3) before it is stored. A new episode stays a draft: publishing is a separate step.
+     */
+    #[Route('/api/episodes/{id}/radioplay', name: 'api_episode_radioplay_upload', requirements: ['id' => Requirement::UUID], methods: [Request::METHOD_POST], format: 'json')]
+    #[IsCsrfTokenValid('media', tokenKey: '_token')]
+    public function uploadEpisodeRadioplay(Episode $episode, Request $request, RadioplayProcessor $radioplayProcessor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, MediaUrlResolver $urls): JsonResponse
+    {
+        return $this->uploadMedia($request, $radioplayProcessor, $providers, $uploader, $entityManager, static function (Radioplay $radioplay) use ($episode): ?Radioplay {
+            $old = $episode->radioplay;
+            $episode->radioplay = $radioplay;
+
+            return $old;
+        }, $urls->describeRadioplay(...));
     }
 
     /**
      * The new file is stored and saved first; the old file is deleted only after that (MediaFileCleaner,
      * after the commit), at the storage that holds it. So a failed upload never leaves the episode without a cover.
      *
-     * @param \Closure(Cover): ?Cover $attach sets the new cover and returns the old one
+     * @template T of Cover|Radioplay
+     *
+     * @param \Closure(T): ?T            $attach   sets the new entity on its owner and returns the old one
+     * @param \Closure(T): array<string, mixed> $describe returns the data for the answer
      */
-    private function uploadCover(Request $request, CoverProcessor $coverProcessor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, MediaUrlResolver $urls, \Closure $attach): JsonResponse
+    private function uploadMedia(Request $request, MediaProcessorInterface $processor, StorageProviderRegistry $providers, MediaUploader $uploader, EntityManagerInterface $entityManager, \Closure $attach, \Closure $describe): JsonResponse
     {
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
-            return new JsonResponse(['violations' => [['propertyPath' => 'file', 'title' => 'Please select an image.']]], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return new JsonResponse(['violations' => [['propertyPath' => 'file', 'title' => 'Please select a file.']]], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $storageValue = $request->request->getString('storage');
@@ -90,8 +111,7 @@ final class MediaController extends AbstractController
         $provider = $providers->get($storage);
 
         try {
-            /** @var Cover $cover */
-            $cover = $uploader->upload($file, $coverProcessor, $provider, $storage, $request->request->getString('path'));
+            $media = $uploader->upload($file, $processor, $provider, $storage, $request->request->getString('path'));
         } catch (InvalidUploadPathException $exception) {
             return new JsonResponse(['violations' => [['propertyPath' => 'path', 'title' => $exception->getMessage()]]], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (InvalidMediaException $exception) {
@@ -100,27 +120,29 @@ final class MediaController extends AbstractController
             return new JsonResponse(['error' => $exception->getMessage()], $exception->getStatusCode(), $exception->getHeaders());
         }
 
-        $old = $attach($cover);
-        // Load the old cover now: orphanRemoval deletes its row in the flush, and MediaFileCleaner reads its file
+        $old = $attach($media);
+        // Load the old entity now: orphanRemoval deletes its row in the flush, and MediaFileCleaner reads its file
         // afterwards. A lazy proxy could not load it any more.
         $old?->file;
         try {
             $entityManager->flush();
         } catch (\Throwable $exception) {
             // The file is stored, but the database does not know it: remove it again.
-            $provider->deleteFile($cover->file->storageKey);
+            $provider->deleteFile($media->file->storageKey);
             throw $exception;
         }
 
-        return new JsonResponse($urls->describeCover($cover), Response::HTTP_CREATED);
+        return new JsonResponse($describe($media), Response::HTTP_CREATED);
     }
 
     /**
      * Delivers the file of a cover or a radioplay, by the id of the entity. MediaUrlResolver links here.
-     * h3 and google stream the file (google can redirect to a signed URL instead), terabox answers 501 for now.
+     * local and google stream the file (google can redirect to a signed URL instead), terabox answers 501 for now.
      */
     #[Route('/api/file/{uuid}', name: 'get_file', requirements: ['uuid' => Requirement::UUID], methods: [Request::METHOD_GET])]
-    public function getFile(Request $request, string $uuid, EntityManagerInterface $entityManager, StorageProviderRegistry $providers): Response
+    // The same file with an extension in the URL. The feed uses it, because podcast apps prefer enclosure URLs such as .../x.mp3.
+    #[Route('/media/{uuid}.{extension}', name: 'get_media_file', requirements: ['uuid' => Requirement::UUID, 'extension' => '[a-z0-9]{2,5}'], methods: [Request::METHOD_GET])]
+    public function getFile(Request $request, string $uuid, EntityManagerInterface $entityManager, StorageProviderRegistry $providers, ?string $extension = null): Response
     {
         $media = $entityManager->find(Cover::class, $uuid) ?? $entityManager->find(Radioplay::class, $uuid);
         if (null === $media) {
@@ -182,6 +204,7 @@ final class MediaController extends AbstractController
         $response = new StreamedResponse(headers: [
             'Content-Type' => $file->mimeType,
             'Content-Length' => (string) $file->sizeInBytes,
+            'Accept-Ranges' => 'bytes',
             'X-Content-Type-Options' => 'nosniff',
         ]);
         $response->setPublic();
@@ -197,20 +220,73 @@ final class MediaController extends AbstractController
             return $response;
         }
 
-        $stream = $provider->openStream($file->storageKey);
+        // Podcast apps read audio in ranges (seeking, resuming). If-Range with another ETag means: send the whole file.
+        $range = null;
+        $ifRange = $request->headers->get('If-Range');
+        if (null !== $request->headers->get('Range') && (null === $ifRange || $ifRange === $response->getEtag())) {
+            $range = self::parseRange((string) $request->headers->get('Range'), $file->sizeInBytes);
+        }
+        if (false === $range) {
+            return new Response('', Response::HTTP_REQUESTED_RANGE_NOT_SATISFIABLE, ['Content-Range' => 'bytes */'.$file->sizeInBytes]);
+        }
+
+        $stream = null === $range ? $provider->openStream($file->storageKey) : $provider->openStream($file->storageKey, $range[0], $range[1]);
         if (null === $stream) {
             throw $this->createNotFoundException('The file is missing in the storage.');
         }
 
-        $response->setCallback(static function () use ($stream): void {
-            while (!$stream->eof()) {
-                echo $stream->read(64 * 1024);
+        $length = null === $range ? $file->sizeInBytes : $range[1] - $range[0] + 1;
+        if (null !== $range) {
+            $response->setStatusCode(Response::HTTP_PARTIAL_CONTENT);
+            $response->headers->set('Content-Range', \sprintf('bytes %d-%d/%d', $range[0], $range[1], $file->sizeInBytes));
+            $response->headers->set('Content-Length', (string) $length);
+        }
+
+        $response->setCallback(static function () use ($stream, $length): void {
+            $left = $length;
+            while ($left > 0 && !$stream->eof()) {
+                $chunk = $stream->read(min(64 * 1024, $left));
+                $left -= \strlen($chunk);
+                echo $chunk;
                 flush();
             }
             $stream->close();
         });
 
         return $response;
+    }
+
+    /**
+     * Reads a single byte range of the Range header: "bytes=0-99", "bytes=100-" or "bytes=-500".
+     * Returns the first and the last byte (both included), null when the header is to be ignored (another unit,
+     * several ranges, bad syntax), or false when the range lies outside the file (answer 416).
+     *
+     * @return array{int, int}|false|null
+     */
+    private static function parseRange(string $header, int $size): array|false|null
+    {
+        if (1 !== preg_match('/^bytes=(\d*)-(\d*)$/', trim($header), $match) || ('' === $match[1] && '' === $match[2])) {
+            return null;
+        }
+
+        if ('' === $match[1]) {
+            // A suffix range: the last N bytes.
+            $suffix = (int) $match[2];
+            if (0 === $suffix || 0 === $size) {
+                return false;
+            }
+
+            return [max(0, $size - $suffix), $size - 1];
+        }
+
+        $first = (int) $match[1];
+        $last = '' === $match[2] ? $size - 1 : min((int) $match[2], $size - 1);
+        if ($first >= $size) {
+            return false;
+        }
+
+        // "bytes=10-5" is not a valid range: ignore the header and send the whole file.
+        return $last < $first ? null : [$first, $last];
     }
 
     /** The fallback file name for clients that do not read the UTF-8 file name of Content-Disposition. */

@@ -21,6 +21,9 @@ final class MediaFileBuilder
     /** Height in pixels, for images. */
     public ?int $height = null;
 
+    /** Playing time in seconds, for audio. */
+    public ?int $durationInSeconds = null;
+
     public function __construct(
         public readonly string $originalFilename,
         public readonly string $mimeType,
@@ -50,6 +53,13 @@ final class MediaFileBuilder
     {
         $this->width = $width;
         $this->height = $height;
+
+        return $this;
+    }
+
+    public function withDuration(int $durationInSeconds): self
+    {
+        $this->durationInSeconds = $durationInSeconds;
 
         return $this;
     }

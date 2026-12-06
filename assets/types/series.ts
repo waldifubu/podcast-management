@@ -1,5 +1,6 @@
 import type { FieldErrorMap } from "./api";
 import type { EpisodeListItem } from "./episode";
+import type { CoverInfo } from "./media";
 
 export type SeriesType = "episodic" | "serial";
 
@@ -19,6 +20,8 @@ export interface SeriesFormValues {
     copyright: string;
     ownerName: string;
     ownerEmail: string;
+    /** "" for none. */
+    websiteUrl: string;
     language: string;
     type: SeriesType;
     category: string | null;
@@ -50,6 +53,7 @@ export type SeriesHelpField =
     | "description"
     | "author"
     | "owner"
+    | "websiteUrl"
     | "language"
     | "explicit"
     | "complete"
@@ -95,6 +99,8 @@ export interface SeriesSavedResponse {
 /** The series with all its episodes, as GET /api/series/{id}/details returns it. */
 export interface SeriesDetails {
     id: string;
+    /** The cover of the podcast, or null. */
+    cover: CoverInfo | null;
     slug: string;
     title: string;
     description: string;
@@ -105,7 +111,8 @@ export interface SeriesDetails {
     parentCategory: string | null;
     author: string | null;
     ownerName: string | null;
-    ownerEmail: string | null;
+    ownerEmail: string;
+    websiteUrl: string | null;
     copyright: string | null;
     explicit: boolean;
     complete: boolean;

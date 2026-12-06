@@ -17,6 +17,7 @@ use Google\Cloud\Storage\Bucket;
 use Google\Cloud\Storage\StorageClient;
 use Google\Cloud\Storage\StorageObject;
 use GuzzleHttp\Psr7\Utils;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -57,6 +58,79 @@ final class GoogleFileDeliveryTest extends WebTestCase
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         self::assertSame('"'.hash('sha256', self::CONTENT).'"', $response->headers->get('ETag'));
         self::assertStringStartsWith('inline; filename=Mein_Cover.png', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}> the Range header, the range that Google must get, the body that Google returns
+     */
+    public static function ranges(): iterable
+    {
+        yield 'first bytes' => ['bytes=0-2', 'bytes=0-2', 'png'];
+        yield 'middle' => ['bytes=2-4', 'bytes=2-4', 'g b'];
+        yield 'open end' => ['bytes=5-', 'bytes=5-8', 'ytes'];
+        yield 'suffix' => ['bytes=-3', 'bytes=6-8', 'tes'];
+        yield 'end after the file is cut' => ['bytes=7-99', 'bytes=7-8', 'es'];
+    }
+
+    #[DataProvider('ranges')]
+    public function testRangeIsPassedToGoogleAndAnswered206(string $header, string $googleRange, string $body): void
+    {
+        $object = $this->createMock(StorageObject::class);
+        $object->expects(self::once())->method('downloadAsStream')
+            ->with(['restOptions' => ['headers' => ['Range' => $googleRange]]])
+            ->willReturn(Utils::streamFor($body));
+        $this->useGoogle($object);
+
+        $this->client->request('GET', '/api/file/'.$this->cover->id, server: ['HTTP_RANGE' => $header]);
+
+        $response = $this->client->getResponse();
+        self::assertResponseStatusCodeSame(206);
+        self::assertSame($body, $this->client->getInternalResponse()->getContent());
+        self::assertSame((string) \strlen($body), $response->headers->get('Content-Length'));
+        [$first, $last] = explode('-', substr($googleRange, 6));
+        self::assertSame(\sprintf('bytes %s-%s/%d', $first, $last, \strlen(self::CONTENT)), $response->headers->get('Content-Range'));
+        self::assertSame('bytes', $response->headers->get('Accept-Ranges'));
+    }
+
+    public function testRangeOutsideTheFileAnswers416WithoutDownloading(): void
+    {
+        $object = $this->createMock(StorageObject::class);
+        $object->expects(self::never())->method('downloadAsStream');
+        $this->useGoogle($object);
+
+        foreach (['bytes=9-', 'bytes=20-30', 'bytes=-0'] as $header) {
+            $this->client->request('GET', '/api/file/'.$this->cover->id, server: ['HTTP_RANGE' => $header]);
+
+            self::assertResponseStatusCodeSame(416);
+            self::assertSame('bytes */'.\strlen(self::CONTENT), $this->client->getResponse()->headers->get('Content-Range'));
+        }
+    }
+
+    public function testUnsupportedRangeHeadersAreIgnored(): void
+    {
+        $object = $this->createStub(StorageObject::class);
+        $object->method('downloadAsStream')->willReturnCallback(static fn (): mixed => Utils::streamFor(self::CONTENT));
+        $this->useGoogle($object);
+
+        foreach (['bytes=0-1,3-4', 'items=0-1', 'bytes=5-2', 'bytes=-'] as $header) {
+            $this->client->request('GET', '/api/file/'.$this->cover->id, server: ['HTTP_RANGE' => $header]);
+
+            self::assertResponseStatusCodeSame(200, $header);
+            self::assertSame(self::CONTENT, $this->client->getInternalResponse()->getContent());
+            self::assertSame('bytes', $this->client->getResponse()->headers->get('Accept-Ranges'));
+        }
+    }
+
+    public function testRangeWithAnotherIfRangeEtagSendsTheWholeFile(): void
+    {
+        $object = $this->createStub(StorageObject::class);
+        $object->method('downloadAsStream')->willReturn(Utils::streamFor(self::CONTENT));
+        $this->useGoogle($object);
+
+        $this->client->request('GET', '/api/file/'.$this->cover->id, server: ['HTTP_RANGE' => 'bytes=0-2', 'HTTP_IF_RANGE' => '"old"']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(self::CONTENT, $this->client->getInternalResponse()->getContent());
     }
 
     public function testMatchingEtagAnswers304WithoutDownloading(): void

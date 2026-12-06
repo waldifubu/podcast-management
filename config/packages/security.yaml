@@ -38,6 +38,8 @@ security:
     access_control:
         # Covers and audio files are public, so podcast apps and browsers can load them. Only reading, only this route.
         - { path: '^/api/file/[0-9a-fA-F-]{36}$', methods: [GET, HEAD], roles: PUBLIC_ACCESS }
+        # The public feed of a published series and the files with an extension in their URL (used by the feed).
+        - { path: '^/(feed|media)/[0-9a-fA-F-]{36}(\.[a-z0-9]{2,5})$', methods: [GET, HEAD], roles: PUBLIC_ACCESS }
         - { path: ^/(login|register)$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 

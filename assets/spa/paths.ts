@@ -18,7 +18,15 @@ export const api = {
     seriesCreate: () => "/api/series",
     series: (seriesId: string) => `/api/series/${seriesId}`,
     seriesDetails: (seriesId: string) => `/api/series/${seriesId}/details`,
+    /** The RSS feed as a download named "<title>.xml". */
+    seriesRss: (seriesId: string) => `/api/series/${seriesId}/rss`,
     episodeCreate: (seriesId: string) => `/api/series/${seriesId}/episodes`,
     episode: (episodeId: string) => `/api/episodes/${episodeId}`,
+    seriesPublish: (seriesId: string) => `/api/series/${seriesId}/publish`,
+    seriesUnpublish: (seriesId: string) => `/api/series/${seriesId}/unpublish`,
+    episodePublish: (episodeId: string) => `/api/episodes/${episodeId}/publish`,
+    episodeUnpublish: (episodeId: string) => `/api/episodes/${episodeId}/unpublish`,
+    seriesCover: (seriesId: string) => `/api/series/${seriesId}/cover`,
     episodeCover: (episodeId: string) => `/api/episodes/${episodeId}/cover`,
+    episodeRadioplay: (episodeId: string) => `/api/episodes/${episodeId}/radioplay`,
 };

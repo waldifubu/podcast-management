@@ -39,6 +39,8 @@ final class EpisodeControllerTest extends WebTestCase
     {
         $this->postEpisode([
             'episodeNumber' => 1,
+            'seasonNumber' => 2,
+            'seasonName' => '  The Hound ',
             'explicit' => true,
             'title' => 'Chapter 1',
             'description' => 'The first night.',
@@ -53,7 +55,9 @@ final class EpisodeControllerTest extends WebTestCase
         $episode = static::getContainer()->get(EpisodeRepository::class)->findOneBy(['title' => 'Chapter 1']);
         self::assertNotNull($episode);
         self::assertSame('night-stories', $episode->series->slug);
-        self::assertSame(1, $episode->episodeNumber);
+        self::assertSame(1.0, $episode->episodeNumber);
+        self::assertSame(2, $episode->seasonNumber);
+        self::assertSame('The Hound', $episode->seasonName);
         self::assertSame('<p>The <strong>first</strong> night.</p>', $episode->content);
         self::assertSame('2026-12-05', $episode->publishedAt?->format('Y-m-d'));
         self::assertSame(['crime', 'mystery'], $episode->keywords);
@@ -115,7 +119,7 @@ final class EpisodeControllerTest extends WebTestCase
 
         $episode = static::getContainer()->get(EpisodeRepository::class)->find($id);
         self::assertSame('Chapter One', $episode?->title);
-        self::assertSame(7, $episode->episodeNumber);
+        self::assertSame(7.0, $episode->episodeNumber);
         self::assertSame(EpisodeType::Bonus, $episode->episodeType);
         self::assertSame($guid, $episode->guid->toRfc4122(), 'The guid does not change on edit.');
         self::assertSame(1, static::getContainer()->get(EpisodeRepository::class)->count());

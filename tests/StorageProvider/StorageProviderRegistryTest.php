@@ -19,7 +19,7 @@ final class StorageProviderRegistryTest extends TestCase
         $terabox = new TeraboxCloudStorageProvider();
         $registry = new StorageProviderRegistry($local, $google, $terabox);
 
-        self::assertSame($local, $registry->get(StorageType::H3));
+        self::assertSame($local, $registry->get(StorageType::Local));
         self::assertSame($google, $registry->get(StorageType::Google));
         self::assertSame($terabox, $registry->get(StorageType::Terabox));
     }

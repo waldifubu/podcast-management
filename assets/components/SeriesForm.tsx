@@ -42,6 +42,7 @@ const defaultValues: SeriesFormValues = {
     copyright: "",
     ownerName: "",
     ownerEmail: "",
+    websiteUrl: "",
     language: "en",
     type: "episodic",
     category: null,
@@ -216,11 +217,30 @@ export default function SeriesForm({
                                 <Form.Control
                                     type="email"
                                     name="ownerEmail"
+                                    required
                                     value={formData.ownerEmail}
                                     onChange={handleText}
                                     isInvalid={!!errors.ownerEmail}
                                 />
                                 <FieldErrors errors={errors.ownerEmail} />
+                            </Form.Group>
+                        </Row>
+
+                        <Row>
+                            <Form.Group as={Col} className="mb-3" controlId="websiteUrl">
+                                <Form.Label>
+                                    Website <InfoTooltip id="website-help" text={seriesHelp.websiteUrl} />
+                                </Form.Label>
+                                <Form.Control
+                                    type="url"
+                                    name="websiteUrl"
+                                    value={formData.websiteUrl}
+                                    onChange={handleText}
+                                    placeholder="https://www.example.com/my-podcast"
+                                    maxLength={255}
+                                    isInvalid={!!errors.websiteUrl}
+                                />
+                                <FieldErrors errors={errors.websiteUrl} />
                             </Form.Group>
                         </Row>
 

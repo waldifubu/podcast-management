@@ -28,6 +28,8 @@ export default function EpisodeForm({
     initialValues,
 }: EpisodeFormProps) {
     const [episodeNumber, setEpisodeNumber] = useState(initialValues.episodeNumber === null ? "" : String(initialValues.episodeNumber));
+    const [seasonNumber, setSeasonNumber] = useState(initialValues.seasonNumber === null ? "" : String(initialValues.seasonNumber));
+    const [seasonName, setSeasonName] = useState(initialValues.seasonName);
     const [explicit, setExplicit] = useState(initialValues.explicit);
     const [title, setTitle] = useState(initialValues.title);
     const [description, setDescription] = useState(initialValues.description);
@@ -47,6 +49,8 @@ export default function EpisodeForm({
         const payload: EpisodePayload = {
             _token: csrfToken,
             episodeNumber: episodeNumber.trim() === "" ? null : Number(episodeNumber),
+            seasonNumber: seasonNumber.trim() === "" ? null : Number(seasonNumber),
+            seasonName,
             explicit,
             title,
             description,
@@ -92,13 +96,40 @@ export default function EpisodeForm({
                 <Card.Body>
                     <Form noValidate onSubmit={handleSubmit}>
                         <Row className="align-items-end">
-                            <Form.Group as={Col} xs={8} md={4} className="mb-3" controlId="episodeNumber">
+                            <Form.Group as={Col} xs={6} md={2} className="mb-3" controlId="seasonNumber">
+                                <Form.Label>
+                                    Season <InfoTooltip id="season-number-help" text={episodeHelp.seasonNumber} />
+                                </Form.Label>
+                                <Form.Control
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={seasonNumber}
+                                    onChange={(event) => setSeasonNumber(event.target.value)}
+                                    isInvalid={!!errors.seasonNumber}
+                                />
+                                <FieldErrors errors={errors.seasonNumber} />
+                            </Form.Group>
+                            <Form.Group as={Col} xs={6} md={3} className="mb-3" controlId="seasonName">
+                                <Form.Label>
+                                    Season title <InfoTooltip id="season-name-help" text={episodeHelp.seasonName} />
+                                </Form.Label>
+                                <Form.Control
+                                    value={seasonName}
+                                    onChange={(event) => setSeasonName(event.target.value)}
+                                    maxLength={255}
+                                    isInvalid={!!errors.seasonName}
+                                />
+                                <FieldErrors errors={errors.seasonName} />
+                            </Form.Group>
+                            <Form.Group as={Col} xs={8} md={3} className="mb-3" controlId="episodeNumber">
                                 <Form.Label>
                                     Episode no. <InfoTooltip id="episode-number-help" text={episodeHelp.episodeNumber} />
                                 </Form.Label>
                                 <Form.Control
                                     type="number"
                                     min={1}
+                                    step="any"
                                     value={episodeNumber}
                                     onChange={(event) => setEpisodeNumber(event.target.value)}
                                     isInvalid={!!errors.episodeNumber}

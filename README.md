@@ -85,7 +85,7 @@ SPA routes (React Router). The list is `routes` in `assets/App.tsx`; `assets/spa
 | `/series/{id}` | Detail page of a podcast with all its episodes, ordered by episode number. The columns Audio and Image show a link to the file, or a red cross when there is none. Data: `GET /api/series/{id}/details`. |
 | `/series/edit/{id}` | Edit a podcast. Loads with `GET /api/series/{id}`, saves with `PUT /api/series/{id}`. Create and edit share `assets/components/SeriesForm.tsx`. The slug does not change. |
 | `/episode/add/{seriesId}` | Add an episode to a podcast. Fields and layout follow `EpisodeCreate.tsx` of the old project. A new episode is a draft. Serial podcasts need an episode number. Saves with `POST /api/series/{id}/episodes`. |
-| `/episode/edit/{episodeId}` | Edit an episode, with the "Upload Cover" card below the form. Loads with `GET /api/episodes/{id}` (its podcast is loaded from the series id in the answer), saves with `PUT /api/episodes/{id}`. Add and edit share `assets/components/EpisodeForm.tsx`. |
+| `/episode/edit/{episodeId}` | Edit an episode, with the cards "Upload Radioplay" and "Upload Cover" below the form. Loads with `GET /api/episodes/{id}` (its podcast is loaded from the series id in the answer), saves with `PUT /api/episodes/{id}`. Add and edit share `assets/components/EpisodeForm.tsx`. |
 
 The layout is a route without a path in `assets/App.tsx`, and all pages are its children, like in `App.tsx` of the old project. It shows `AppNavbar` and, in a `Suspense` with a loading card as fallback, the page.
 
@@ -98,8 +98,39 @@ php bin/phpunit
 pnpm run typecheck
 ```
 
+## RSS feed
+
+There are two ways to get the feed of a podcast:
+
+- **Public feed:** `GET /feed/{id}.xml` (the id of the series, not the slug, so subscriptions survive a new slug). No login. It answers 404 until the series is published, and lists published episodes only. `Cache-Control` max-age is the `ttl` of the series.
+- **Download:** the "Download RSS" button on the detail page calls `GET /api/series/{id}/rss` (login required). The file is named `<title>.xml` and lists all episodes that have a radioplay, drafts too.
+
+`App\Feed\RssFeedBuilder` builds the feed with `DOMDocument` (so all text is escaped) and follows `krone3.rss`. Channel: title, link (`Series::websiteUrl`, or the page of the series when empty), description, language, copyright, author, owner (name and required email), keywords, category and subcategory, cover, type, block, complete, `podcast:locked`, `podcast:guid`, `podcast:updateFrequency`, ttl and dates. Items, in episode-number order: title, description, `content:encoded`, guid, author, enclosure, duration, cover, pubDate, keywords, episode type, explicit, `podcast:episode` and, for whole numbers, `itunes:episode`.
+
+### Publishing
+
+A podcast or an episode is a draft until it is published (buttons "Publish" and "Unpublish" on the detail page, `POST /api/series/{id}/publish` and `/unpublish`, the same for `/api/episodes/{id}`). `App\Service\PublicationChecker` lists what Apple Podcasts and Spotify require, and the answer is 422 with each problem in `violations` when something is missing:
+
+- Podcast: description, category, cover (square, 1400 to 3000 pixels), owner email.
+- Episode: description and radioplay. An episode cover is checked for the same size. The publication date is set to the current time when it is empty.
+
+Episodes can have a season number and a season title. The feed lists episodes by season, then by episode number, and writes `itunes:season` and `podcast:season` (with the title as `name`).
+
+Episode numbers can have decimals (30.1, 30.2). Media URLs in the feed are absolute and end with the file extension: with `MEDIA_BASE_URL` it is the base plus the storage key, without it `/media/{uuid}.{ext}` (public, same delivery as `/api/file/{uuid}`). `podcast:guid` is the id of the series until the public feed URL is final.
+
+Not in the feed yet, for lack of data: `podcast:person` (no people), `podcast:transcript` (no transcript files).
+
 ## Media URLs
 
 The database stores storage keys of media files, never URLs. `App\Service\MediaUrlResolver` builds a URL from `MEDIA_BASE_URL` and the key. While `MEDIA_BASE_URL` is empty, a stored file shows a green check mark instead of a link.
 
-`POST /api/file_upload` accepts multipart fields `filename`, `path`, `storage`, `mediaType` and `file`. Use `h3` for local storage and `cover` or `radioplay` for the media type. Local files are stored under `uploads/<path>/<filename>` without replacing existing files. The response contains the storage key and byte size. The endpoint does not yet create a cover or radioplay record or process the file. The `google` and `terabox` providers return HTTP 501.
+### Upload endpoints
+
+Multipart fields of all upload endpoints: `file`, `_token` (CSRF token `media`), `storage` (`local`, `google` or `terabox`) and `path` (folder below the storage root). All are required. The server chooses the file name: `<path>/<uuid>.<ext>`.
+
+| Endpoint | File |
+| --- | --- |
+| `POST /api/series/{id}/cover`, `POST /api/episodes/{id}/cover` | JPEG or PNG, up to 10 MB. |
+| `POST /api/episodes/{id}/radioplay` | MP3, M4A, OGG, WAV or FLAC, up to 300 MB. The type comes from the content. getID3 reads the playing time into `durationInSeconds`. A file without a readable playing time is rejected. |
+
+The processor checks the file first, then the provider stores it, then the entity is saved. A new file replaces the old one, and the old file is deleted at its own storage after the database change succeeded. `GET /api/file/{uuid}` is public and delivers covers and radioplays. Files in the `local` storage answer range requests (HTTP 206), so audio players can seek. Files in the `google` storage are streamed through the app and support range requests too (the Range header goes to Google; 206 with Content-Range, 416 for a range outside the file). The `terabox` provider answers HTTP 501.

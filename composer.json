@@ -11,6 +11,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "google/cloud-storage": "^2.7",
+        "james-heinrich/getid3": "^1.9",
         "pentatrion/vite-bundle": "^8.2",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",

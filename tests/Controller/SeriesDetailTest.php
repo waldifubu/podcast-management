@@ -42,7 +42,7 @@ final class SeriesDetailTest extends WebTestCase
         $second = new Episode($series, 'Chapter 2');
         $second->episodeNumber = 2;
         $second->publishedAt = new DatePoint('2026-11-01');
-        $second->radioplay = new Radioplay(new MediaFile('audio/chapter-2.mp3', 'chapter-2.mp3', 'audio/mpeg', 1000, hash('sha256', 'x'), StorageType::H3));
+        $second->radioplay = new Radioplay(new MediaFile('audio/chapter-2.mp3', 'chapter-2.mp3', 'audio/mpeg', 1000, hash('sha256', 'x'), StorageType::Local));
         $first = new Episode($series, 'Chapter 1');
         $first->episodeNumber = 1;
         $first->publishedAt = new DatePoint('2026-12-01');
@@ -57,8 +57,8 @@ final class SeriesDetailTest extends WebTestCase
         self::assertSame(['Chapter 1', 'Chapter 2', 'Bonus without number'], array_column($details['episodes'], 'title'));
         self::assertNull($details['episodes'][0]['audio']);
         self::assertNull($details['episodes'][0]['image']);
-        // MEDIA_BASE_URL is empty, so h3 files are delivered by MediaController::getFile().
-        self::assertSame(['filename' => 'chapter-2.mp3', 'url' => '/api/file/'.$second->radioplay->id], $details['episodes'][1]['audio']);
+        // MEDIA_BASE_URL is empty, so local files are delivered by MediaController::getFile().
+        self::assertSame(['filename' => 'chapter-2.mp3', 'url' => '/api/file/'.$second->radioplay->id, 'durationInSeconds' => null], $details['episodes'][1]['audio']);
         self::assertSame('bonus', $details['episodes'][2]['episodeType']);
         self::assertSame($first->id->toRfc4122(), $details['episodes'][0]['id']);
     }

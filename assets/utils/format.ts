@@ -16,6 +16,14 @@ export const formatCategory = (category: string | null, parentCategory: string |
 /** "full" becomes "Full". */
 export const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
+/** "3:25" for 205 seconds, "1:02:03" for 3723 seconds. */
+export const formatDuration = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const rest = String(seconds % 60).padStart(2, "0");
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+};
+
 /** "2.4 MB" for 2_400_000 bytes. */
 export const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) {

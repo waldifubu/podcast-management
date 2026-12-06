@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { HttpMethod } from "./api";
-import type { CoverInfo } from "./media";
+import type { CoverInfo, RadioplayInfo } from "./media";
 import type { EpisodeFormValues, EpisodeSeriesSummary, EpisodeType, MediaLink } from "./episode";
 import type { CategoryOption, PublicationStatus, SeriesFormValues, SeriesType } from "./series";
 
@@ -93,7 +93,40 @@ export interface LinkButtonProps {
     children: ReactNode;
 }
 
+/** What differs between the uploads of a cover and of a radioplay. */
+export interface MediaUploadRules {
+    /** "Cover" or "Radioplay": used in messages and on the button. */
+    subject: string;
+    /** The label of the file field when there is no file yet. */
+    fileLabel: string;
+    hint: string;
+    /** The accept attribute of the file field. */
+    accept: string;
+    pathPlaceholder: string;
+    /** Returns the error message for a file that the server would reject, or null. */
+    checkFile: (file: File) => string | null;
+}
+
+export interface MediaUploadFormProps<T> {
+    uploadUrl: string;
+    csrfToken: string;
+    rules: MediaUploadRules;
+    /** True when the episode already has a file: the file field then says "Replace with". */
+    hasCurrent: boolean;
+    onUploaded: (uploaded: T) => void;
+}
+
+export interface RadioplayUploadCardProps {
+    /** POST /api/episodes/{id}/radioplay. */
+    uploadUrl: string;
+    csrfToken: string;
+    /** The current radioplay, or null. */
+    radioplay: RadioplayInfo | null;
+}
+
 export interface CoverUploadCardProps {
+    /** Who the cover belongs to, for the texts: "episode" (default) or "podcast". */
+    subject?: "episode" | "podcast";
     /** POST /api/episodes/{id}/cover or POST /api/series/{id}/cover. */
     uploadUrl: string;
     csrfToken: string;

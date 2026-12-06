@@ -46,7 +46,7 @@ final class PublicFileAccessTest extends WebTestCase
             new GoogleCloudStorageProvider($this->createStub(StorageClient::class), null),
             new TeraboxCloudStorageProvider(),
         ));
-        $cover = new Cover(new MediaFile('covers/a.png', 'a.png', 'image/png', \strlen(CoverProcessorTest::png()), hash('sha256', CoverProcessorTest::png()), StorageType::H3));
+        $cover = new Cover(new MediaFile('covers/a.png', 'a.png', 'image/png', \strlen(CoverProcessorTest::png()), hash('sha256', CoverProcessorTest::png()), StorageType::Local));
         $entityManager->persist($cover);
         $entityManager->flush();
 

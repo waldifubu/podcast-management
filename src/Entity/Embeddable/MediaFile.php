@@ -42,7 +42,7 @@ final class MediaFile
         public string $checksum,
 
         /** The storage provider that holds the file. The storage key only identifies the file inside it. */
-        #[ORM\Column(length: 20, enumType: StorageType::class, options: ['default' => 'h3'])]
+        #[ORM\Column(length: 20, enumType: StorageType::class, options: ['default' => 'local'])]
         public StorageType $storage,
     ) {
     }

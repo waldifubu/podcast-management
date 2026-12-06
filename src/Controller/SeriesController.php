@@ -73,6 +73,8 @@ final class SeriesController extends AbstractController
             'author' => $series->author,
             'ownerName' => $series->ownerName,
             'ownerEmail' => $series->ownerEmail,
+            'websiteUrl' => $series->websiteUrl,
+            'cover' => null === $series->cover ? null : $mediaUrlResolver->describeCover($series->cover),
             'copyright' => $series->copyright,
             'explicit' => $series->explicit,
             'complete' => $series->complete,
@@ -86,6 +88,7 @@ final class SeriesController extends AbstractController
             'updatedAt' => $series->updatedAt->format(\DATE_ATOM),
             'episodes' => array_map(static fn (Episode $episode): array => [
                 'id' => $episode->id->toRfc4122(),
+                'seasonNumber' => $episode->seasonNumber,
                 'episodeNumber' => $episode->episodeNumber,
                 'title' => $episode->title,
                 'episodeType' => $episode->episodeType->value,
@@ -94,6 +97,7 @@ final class SeriesController extends AbstractController
                 'audio' => null === $episode->radioplay ? null : [
                     'filename' => $episode->radioplay->file->originalFilename,
                     'url' => $mediaUrlResolver->url($episode->radioplay),
+                    'durationInSeconds' => $episode->radioplay->durationInSeconds,
                 ],
                 'image' => null === $episode->cover ? null : [
                     'filename' => $episode->cover->file->originalFilename,
@@ -101,7 +105,7 @@ final class SeriesController extends AbstractController
                 ],
                 'publishedAt' => $episode->publishedAt?->format(\DATE_ATOM),
                 'createdAt' => $episode->createdAt->format(\DATE_ATOM),
-            ], self::byEpisodeNumber($series->episodes->toArray())),
+            ], $series->episodesByNumber()),
         ]);
     }
 
@@ -117,7 +121,8 @@ final class SeriesController extends AbstractController
             'author' => $series->author ?? '',
             'copyright' => $series->copyright ?? '',
             'ownerName' => $series->ownerName ?? '',
-            'ownerEmail' => $series->ownerEmail ?? '',
+            'ownerEmail' => $series->ownerEmail,
+            'websiteUrl' => $series->websiteUrl ?? '',
             'language' => $series->language,
             'type' => $series->type->value,
             'category' => $series->category?->value,
@@ -157,24 +162,6 @@ final class SeriesController extends AbstractController
         return $this->json(['id' => $series->id->toRfc4122(), 'slug' => $series->slug]);
     }
 
-    /**
-     * Sorts by episode number, ascending. Episodes without a number come last, oldest first.
-     *
-     * @param array<Episode> $episodes
-     *
-     * @return list<Episode>
-     */
-    private static function byEpisodeNumber(array $episodes): array
-    {
-        usort($episodes, static fn (Episode $a, Episode $b): int => [
-            null === $a->episodeNumber, $a->episodeNumber, $a->createdAt,
-        ] <=> [
-            null === $b->episodeNumber, $b->episodeNumber, $b->createdAt,
-        ]);
-
-        return $episodes;
-    }
-
     private function apply(SeriesInput $input, Series $series): void
     {
         $series->title = $input->title;
@@ -182,7 +169,8 @@ final class SeriesController extends AbstractController
         $series->author = self::nullIfBlank($input->author);
         $series->copyright = self::nullIfBlank($input->copyright);
         $series->ownerName = self::nullIfBlank($input->ownerName);
-        $series->ownerEmail = self::nullIfBlank($input->ownerEmail);
+        $series->ownerEmail = trim($input->ownerEmail);
+        $series->websiteUrl = self::nullIfBlank($input->websiteUrl);
         $series->language = $input->language;
         $series->type = $input->type;
         $series->category = $input->category;

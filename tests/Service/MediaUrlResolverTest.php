@@ -13,7 +13,7 @@ final class MediaUrlResolverTest extends KernelTestCase
 {
     public function testH3FilesAreDeliveredByTheApp(): void
     {
-        $cover = self::cover('covers/a.png', StorageType::H3);
+        $cover = self::cover('covers/a.png', StorageType::Local);
 
         self::assertSame('/api/file/'.$cover->id, $this->resolver('')->url($cover));
     }

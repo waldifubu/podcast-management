@@ -15,7 +15,15 @@ final class EpisodeInput
      */
     public function __construct(
         #[Assert\Positive]
-        public readonly ?int $episodeNumber = null,
+        #[Assert\LessThan(100000)]
+        public readonly ?float $episodeNumber = null,
+
+        #[Assert\Positive]
+        #[Assert\LessThan(1000)]
+        public readonly ?int $seasonNumber = null,
+
+        #[Assert\Length(max: 255)]
+        public readonly ?string $seasonName = null,
 
         public readonly bool $explicit = false,
 

@@ -32,9 +32,14 @@ final class SeriesInput
         #[Assert\Length(max: 255)]
         public readonly ?string $ownerName = null,
 
+        #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Email]
         #[Assert\Length(max: 180)]
-        public readonly ?string $ownerEmail = null,
+        public readonly string $ownerEmail = '',
+
+        #[Assert\Url(requireTld: true)]
+        #[Assert\Length(max: 255)]
+        public readonly ?string $websiteUrl = null,
 
         #[Assert\NotBlank]
         #[Assert\Locale]

@@ -34,6 +34,8 @@ export const seriesHelp: Record<SeriesHelpField, string> = {
     blocked:
         "Use this if you want your show removed from the Apple directory.\n\n" +
         "The <itunes:block> tag with the value Yes prevents the entire podcast from appearing in Apple Podcasts.",
+    websiteUrl:
+        "The website of the podcast (the link tag of the feed). Podcast apps show it as the home page of the show. Leave it empty to link to the page of this podcast in the application.",
     ttl: "The number of minutes the feed can stay cached before podcast apps and feed readers refresh it from the source (the ttl tag of RSS 2.0).",
     frequency:
         "How often new episodes appear (podcast:updateFrequency). Podcast apps use it to show the release schedule and to decide when to check the feed.\n\n" +

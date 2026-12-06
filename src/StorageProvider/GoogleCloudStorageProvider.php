@@ -54,11 +54,16 @@ final class GoogleCloudStorageProvider implements StorageProviderInterface
     /**
      * Opens the object for reading. Returns null when the object does not exist.
      * The stream reads from Google in chunks, so a large file is not loaded into memory.
+     * With $firstByte and $lastByte (both included) only that range is read: Google answers the Range header.
      */
-    public function openStream(string $storageKey): ?StreamInterface
+    public function openStream(string $storageKey, ?int $firstByte = null, ?int $lastByte = null): ?StreamInterface
     {
+        $options = null === $firstByte || null === $lastByte
+            ? []
+            : ['restOptions' => ['headers' => ['Range' => \sprintf('bytes=%d-%d', $firstByte, $lastByte)]]];
+
         try {
-            return $this->bucket()->object($storageKey)->downloadAsStream();
+            return $this->bucket()->object($storageKey)->downloadAsStream($options);
         } catch (NotFoundException) {
             return null;
         } catch (GoogleException $exception) {

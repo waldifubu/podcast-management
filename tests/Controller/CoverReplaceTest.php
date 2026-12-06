@@ -57,17 +57,17 @@ final class CoverReplaceTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testOldGoogleFileIsDeletedWhenTheNewCoverGoesToH3(): void
+    public function testOldGoogleFileIsDeletedWhenTheNewCoverGoesTolocal(): void
     {
         $old = $this->createMock(StorageObject::class);
         $old->expects(self::once())->method('delete');
         $this->useProviders($old);
         $this->seriesWithGoogleCover();
 
-        $this->upload('h3');
+        $this->upload('local');
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame('h3', $this->json()['storage']);
+        self::assertSame('local', $this->json()['storage']);
         self::assertSame(1, $this->entityManager->getRepository(Cover::class)->count());
     }
 
@@ -78,11 +78,11 @@ final class CoverReplaceTest extends WebTestCase
         $this->useProviders($old);
         $this->seriesWithGoogleCover();
 
-        $this->upload('h3');
+        $this->upload('local');
 
         self::assertResponseStatusCodeSame(201);
         $this->entityManager->clear();
-        self::assertSame(StorageType::H3, $this->entityManager->find(Series::class, $this->series->id)?->cover?->file->storage);
+        self::assertSame(StorageType::Local, $this->entityManager->find(Series::class, $this->series->id)?->cover?->file->storage);
     }
 
     public function testFailedUploadKeepsTheOldCoverAndFile(): void
@@ -94,7 +94,7 @@ final class CoverReplaceTest extends WebTestCase
 
         $path = tempnam(sys_get_temp_dir(), 'cover');
         file_put_contents($path, 'not an image');
-        $this->client->request('POST', '/api/series/'.$this->series->id.'/cover', $this->fields('h3'), ['file' => new UploadedFile($path, 'cover.png', 'image/png', test: true)]);
+        $this->client->request('POST', '/api/series/'.$this->series->id.'/cover', $this->fields('local'), ['file' => new UploadedFile($path, 'cover.png', 'image/png', test: true)]);
 
         self::assertResponseStatusCodeSame(422);
         $this->entityManager->clear();

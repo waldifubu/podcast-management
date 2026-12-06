@@ -1,11 +1,11 @@
 import type { StorageOption } from "../types/media";
 
 /**
- * The storage providers of StorageProviderRegistry. "h3" is the LocalfileProvider, which stores in uploads/ on the server.
+ * The storage providers of StorageProviderRegistry. "local" is the LocalfileProvider, which stores in uploads/ on the server.
  * "google" needs GOOGLE_BUCKET_NAME and credentials in .env.local; without them the server answers 501.
  */
 export const storageOptions: StorageOption[] = [
-    { key: "h3", label: "h3", available: true },
+    { key: "local", label: "local", available: true },
     { key: "google", label: "google", available: true },
     { key: "terabox", label: "terabox (coming soon)", available: false },
 ];

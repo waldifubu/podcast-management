@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * The "h3" storage: files in the uploads/ directory of the project, outside public/.
+ * The "local" storage: files in the uploads/ directory of the project, outside public/.
  * MediaController::getFile() delivers them.
  */
 final readonly class LocalfileProvider implements StorageProviderInterface

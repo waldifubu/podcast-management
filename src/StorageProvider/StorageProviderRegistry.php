@@ -19,7 +19,7 @@ final readonly class StorageProviderRegistry
     public function get(StorageType $storage): StorageProviderInterface
     {
         return match ($storage) {
-            StorageType::H3 => $this->localfileProvider,
+            StorageType::Local => $this->localfileProvider,
             StorageType::Google => $this->googleCloudStorageProvider,
             StorageType::Terabox => $this->teraboxCloudStorageProvider,
         };

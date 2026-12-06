@@ -63,10 +63,18 @@ class Series
     #[Assert\Length(max: 255)]
     public ?string $ownerName = null;
 
-    #[ORM\Column(length: 180, nullable: true)]
+    /** Required: Apple Podcasts and Spotify send their verification code to this address. */
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank]
     #[Assert\Email]
     #[Assert\Length(max: 180)]
-    public ?string $ownerEmail = null;
+    public string $ownerEmail = '';
+
+    /** The website of the show (the link tag of the feed channel). Without it, the feed links to the page of the series in this application. */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Url(requireTld: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $websiteUrl = null;
 
     /**
      * @var list<string>
@@ -172,6 +180,23 @@ class Series
     public function removeEpisode(Episode $episode): void
     {
         $this->episodes->removeElement($episode);
+    }
+
+    /**
+     * The episodes ordered by season and episode number. Episodes without a season or a number come last, in the order of creation.
+     *
+     * @return list<Episode>
+     */
+    public function episodesByNumber(): array
+    {
+        $episodes = $this->episodes->toArray();
+        usort($episodes, static fn (Episode $a, Episode $b): int => [
+            null === $a->seasonNumber, $a->seasonNumber, null === $a->episodeNumber, $a->episodeNumber, $a->createdAt,
+        ] <=> [
+            null === $b->seasonNumber, $b->seasonNumber, null === $b->episodeNumber, $b->episodeNumber, $b->createdAt,
+        ]);
+
+        return $episodes;
     }
 
     public function publish(): void

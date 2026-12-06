@@ -114,12 +114,12 @@ final class PodcastModelTest extends KernelTestCase
     public function testValidationRejectsInvalidValues(): void
     {
         $series = new Series('Not A Slug', '', 'not a locale');
-        $series->cover = new Cover(new MediaFile('', 'cover.png', 'image/png', 10, 'not-a-checksum', StorageType::H3));
+        $series->cover = new Cover(new MediaFile('', 'cover.png', 'image/png', 10, 'not-a-checksum', StorageType::Local));
 
         $violations = static::getContainer()->get(ValidatorInterface::class)->validate($series);
         $paths = array_map(fn ($violation): string => $violation->getPropertyPath(), iterator_to_array($violations));
 
-        self::assertEqualsCanonicalizing(['slug', 'title', 'language', 'cover.file.storageKey', 'cover.file.checksum'], $paths);
+        self::assertEqualsCanonicalizing(['slug', 'title', 'language', 'ownerEmail', 'cover.file.storageKey', 'cover.file.checksum'], $paths);
     }
 
     public function testCategoryHierarchy(): void
@@ -131,6 +131,6 @@ final class PodcastModelTest extends KernelTestCase
 
     private static function mediaFile(string $storageKey, string $mimeType): MediaFile
     {
-        return new MediaFile($storageKey, basename($storageKey), $mimeType, 1_000_000, hash('sha256', $storageKey), StorageType::H3);
+        return new MediaFile($storageKey, basename($storageKey), $mimeType, 1_000_000, hash('sha256', $storageKey), StorageType::Local);
     }
 }

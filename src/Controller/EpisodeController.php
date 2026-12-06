@@ -54,8 +54,11 @@ final class EpisodeController extends AbstractController
         return $this->json([
             'seriesId' => $episode->series->id->toRfc4122(),
             'cover' => null === $episode->cover ? null : $urls->describeCover($episode->cover),
+            'radioplay' => null === $episode->radioplay ? null : $urls->describeRadioplay($episode->radioplay),
             'values' => [
                 'episodeNumber' => $episode->episodeNumber,
+                'seasonNumber' => $episode->seasonNumber,
+                'seasonName' => $episode->seasonName ?? '',
                 'explicit' => $episode->explicit,
                 'title' => $episode->title,
                 'description' => $episode->description,
@@ -98,6 +101,8 @@ final class EpisodeController extends AbstractController
         $episode->author = trim($input->author);
         $episode->keywords = array_values(array_unique(array_map(trim(...), $input->keywords)));
         $episode->episodeNumber = $input->episodeNumber;
+        $episode->seasonNumber = $input->seasonNumber;
+        $episode->seasonName = null === $input->seasonName || '' === trim($input->seasonName) ? null : trim($input->seasonName);
         $episode->episodeType = $input->episodeType;
         $episode->explicit = $input->explicit;
         $episode->publishedAt = null !== $input->publishedAt ? DatePoint::createFromInterface($input->publishedAt) : null;

@@ -1,5 +1,5 @@
 import type { FieldErrorMap } from "./api";
-import type { CoverInfo } from "./media";
+import type { CoverInfo, RadioplayInfo } from "./media";
 import type { PublicationStatus, SeriesType } from "./series";
 
 export type EpisodeType = "full" | "trailer" | "bonus";
@@ -8,6 +8,10 @@ export type EpisodeType = "full" | "trailer" | "bonus";
 export interface EpisodeFormValues {
     /** Null when the field is empty. */
     episodeNumber: number | null;
+    /** Null when the show has no seasons. */
+    seasonNumber: number | null;
+    /** The title of the season, or "". */
+    seasonName: string;
     explicit: boolean;
     title: string;
     /** Plain text. */
@@ -48,6 +52,8 @@ export interface EpisodeResource {
     values: EpisodeFormValues;
     /** The current episode cover, or null. */
     cover: CoverInfo | null;
+    /** The current radioplay, or null. */
+    radioplay: RadioplayInfo | null;
 }
 
 export interface EpisodeSavedResponse {
@@ -59,11 +65,14 @@ export interface EpisodeSavedResponse {
 export interface MediaLink {
     filename: string;
     url: string | null;
+    /** Playing time of an audio file, null for images. */
+    durationInSeconds?: number | null;
 }
 
 /** One row of the episode list on the detail page of a series. */
 export interface EpisodeListItem {
     id: string;
+    seasonNumber: number | null;
     episodeNumber: number | null;
     title: string;
     episodeType: EpisodeType;

@@ -26,7 +26,7 @@ final class CoverUploadTest extends WebTestCase
 {
     use ResetsDatabase;
 
-    private const array REQUIRED_FIELDS = ['storage' => 'h3', 'path' => 'covers/test'];
+    private const array REQUIRED_FIELDS = ['storage' => 'local', 'path' => 'covers/test'];
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -73,7 +73,7 @@ final class CoverUploadTest extends WebTestCase
         self::assertResponseStatusCodeSame(201);
         $data = $this->json();
         self::assertMatchesRegularExpression('#^covers/test/[0-9a-f-]{36}\.png$#', $data['storageKey']);
-        self::assertSame('h3', $data['storage']);
+        self::assertSame('local', $data['storage']);
         self::assertSame('/api/file/'.$data['id'], $data['url']);
         self::assertSame('My Cover.png', $data['originalFilename']);
         self::assertSame('image/png', $data['mimeType']);
@@ -153,7 +153,7 @@ final class CoverUploadTest extends WebTestCase
 
     public function testFileIsStoredInTheChosenPath(): void
     {
-        $this->upload('/api/series/'.$this->series->id.'/cover', 'cover.png', ['path' => 'night-stories/covers', 'storage' => 'h3']);
+        $this->upload('/api/series/'.$this->series->id.'/cover', 'cover.png', ['path' => 'night-stories/covers', 'storage' => 'local']);
 
         self::assertResponseStatusCodeSame(201);
         $storageKey = $this->json()['storageKey'];
