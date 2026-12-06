@@ -40,12 +40,27 @@ class Episode
         set => trim($value);
     }
 
+    /** Plain text (the description tag of the RSS item). Apple Podcasts accepts up to 4000 bytes. */
     #[ORM\Column(type: Types::TEXT)]
+    #[Assert\Length(max: 4000)]
     public string $description = '';
 
-    #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
-    public ?int $seasonNumber = null;
+    /** The same text as the description, but with HTML (content:encoded). */
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
+    public string $content = '';
+
+    /** Overrides the author of the series for this episode (itunes:author). */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $author = null;
+
+    /**
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    #[Assert\Count(max: 20)]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Length(max: 50)])]
+    public array $keywords = [];
 
     #[ORM\Column(nullable: true)]
     #[Assert\Positive]
@@ -60,9 +75,12 @@ class Episode
     #[ORM\Column(length: 20, enumType: PublicationStatus::class)]
     public private(set) PublicationStatus $status = PublicationStatus::Draft;
 
-    /** The pubDate of the RSS item: the time of the first publication. */
+    /**
+     * The pubDate of the RSS item. Editors can set it. Otherwise publish() sets it to the time of the first publication.
+     * It does not schedule anything: the status alone decides whether the episode is public.
+     */
     #[ORM\Column(type: DatePointType::NAME, nullable: true)]
-    public private(set) ?DatePoint $publishedAt = null;
+    public ?DatePoint $publishedAt = null;
 
     /**
      * The audio file. The RSS feed publishes it as the enclosure. Each episode has exactly one radioplay,

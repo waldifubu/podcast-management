@@ -2,6 +2,7 @@
 
 namespace App\Entity\Embeddable;
 
+use App\Enum\StorageType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -19,26 +20,30 @@ final class MediaFile
         #[ORM\Column(length: 1024)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 1024)]
-        public readonly string $storageKey,
+        public string $storageKey,
 
         #[ORM\Column(length: 255)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        public readonly string $originalFilename,
+        public string $originalFilename,
 
         #[ORM\Column(length: 127)]
         #[Assert\NotBlank]
         #[Assert\Length(max: 127)]
-        public readonly string $mimeType,
+        public string $mimeType,
 
         #[ORM\Column(type: Types::BIGINT)]
         #[Assert\PositiveOrZero]
-        public readonly int $sizeInBytes,
+        public int    $sizeInBytes,
 
         /** SHA-256 of the file content, as 64 lowercase hex characters. */
         #[ORM\Column(length: 64, options: ['fixed' => true])]
         #[Assert\Regex('/^[0-9a-f]{64}$/')]
-        public readonly string $checksum,
+        public string $checksum,
+
+        /** The storage provider that holds the file. The storage key only identifies the file inside it. */
+        #[ORM\Column(length: 20, enumType: StorageType::class, options: ['default' => 'h3'])]
+        public StorageType $storage,
     ) {
     }
 }

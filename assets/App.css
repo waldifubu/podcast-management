@@ -2,3 +2,8 @@
 body {
     background-color: var(--bs-tertiary-bg);
 }
+
+/* A table row that opens a page when clicked (see HomePage.tsx). */
+.row-link {
+    cursor: pointer;
+}

@@ -10,14 +10,20 @@
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
+        "google/cloud-storage": "^2.7",
         "pentatrion/vite-bundle": "^8.2",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
         "symfony/intl": "8.2.*",
+        "symfony/mime": "8.2.*",
+        "symfony/property-access": "8.2.*",
         "symfony/runtime": "8.2.*",
         "symfony/security-bundle": "8.2.*",
+        "symfony/serializer": "8.2.*",
+        "symfony/string": "8.2.*",
+        "symfony/translation": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
         "symfony/uid": "8.2.*",
         "symfony/validator": "8.2.*",
@@ -38,7 +44,10 @@
             "symfony/runtime": true
         },
         "bump-after-update": true,
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.5.0"
+        }
     },
     "autoload": {
         "psr-4": {

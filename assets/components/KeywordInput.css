@@ -1,0 +1,123 @@
+/*
+ * Styles for react-tag-input, ported from the keyword field of the old project (inputTag.css).
+ * They are scoped to .keyword-input and use Bootstrap variables for borders, radius and focus.
+ */
+.keyword-input {
+    --keyword-tag-bg: #63bcfd;
+    --keyword-field-bg: #f9f9f9;
+    width: 100%;
+}
+
+.keyword-input .ReactTags__tags {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 1px 5px;
+    margin: 0;
+    background-color: var(--keyword-field-bg);
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.keyword-input .ReactTags__tags:focus-within {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
+}
+
+.keyword-input.is-invalid .ReactTags__tags {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.keyword-input .ReactTags__selected {
+    display: flex;
+    flex-wrap: wrap;
+    flex-grow: 1;
+    align-items: center;
+}
+
+.keyword-input .ReactTags__selected span.ReactTags__tag {
+    display: flex;
+    align-items: center;
+    padding: 5px;
+    margin: 6px 1px;
+    font-size: 12px;
+    color: #fff;
+    background: var(--keyword-tag-bg);
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: move;
+}
+
+.keyword-input .ReactTags__remove {
+    padding: 0;
+    margin: 0 0 0 5px;
+    color: #fff;
+    cursor: pointer;
+    background: none;
+    border: none;
+}
+
+.keyword-input .ReactTags__remove svg {
+    fill: currentColor;
+}
+
+.keyword-input .ReactTags__tagInput {
+    display: inline-flex;
+    flex-grow: 1;
+    border-radius: 4px;
+}
+
+.keyword-input .ReactTags__tagInput input.ReactTags__tagInputField {
+    width: 100%;
+    min-width: 190px;
+    height: 44px;
+    padding: 0 4px;
+    margin: 0;
+    font-size: 14px;
+    background-color: var(--keyword-field-bg);
+    border: none;
+    outline: none;
+}
+
+.keyword-input .ReactTags__clearAll {
+    padding: 5px;
+    margin: 5px;
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+    background: #b42c2c;
+    border: none;
+    border-radius: 4px;
+}
+
+.keyword-input .ReactTags__suggestions {
+    position: absolute;
+    z-index: 10;
+}
+
+.keyword-input .ReactTags__suggestions ul {
+    width: 200px;
+    padding: 0;
+    list-style-type: none;
+    background: #fff;
+    box-shadow: 0.05em 0.01em 0.5em rgb(0 0 0 / 20%);
+}
+
+.keyword-input .ReactTags__suggestions li {
+    padding: 5px 10px;
+    margin: 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.keyword-input .ReactTags__suggestions li mark {
+    font-weight: 600;
+    text-decoration: underline;
+    background: none;
+}
+
+.keyword-input .ReactTags__suggestions ul li.ReactTags__activeSuggestion {
+    cursor: pointer;
+    background: #b7cfe0;
+}

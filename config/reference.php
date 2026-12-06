@@ -189,6 +189,23 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         base_urls?: Param|string|list<scalar|Param|null>,
  *     }>,
  * }
+ * @psalm-type SerializerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     enable_attributes?: bool|Param, // Resolved at compile time // Default: true
+ *     name_converter?: scalar|Param|null, // Resolved at compile time
+ *     circular_reference_handler?: scalar|Param|null, // Resolved at compile time
+ *     max_depth_handler?: scalar|Param|null, // Resolved at compile time
+ *     mapping?: array{
+ *         paths?: list<scalar|Param|null>,
+ *     },
+ *     default_context?: array<string, mixed>,
+ *     named_serializers?: array<string, array{ // Default: []
+ *         name_converter?: scalar|Param|null, // Resolved at compile time
+ *         default_context?: array<string, mixed>,
+ *         include_built_in_normalizers?: bool|Param, // Whether to include the built-in normalizers // Resolved at compile time // Default: true
+ *         include_built_in_encoders?: bool|Param, // Whether to include the built-in encoders // Resolved at compile time // Default: true
+ *     }>,
+ * }
  * @psalm-type ValidationConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     enable_attributes?: bool|Param, // Resolved at compile time // Default: true
@@ -206,6 +223,34 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     property_metadata_existence_check?: bool|Param, // When enabled, validateProperty() and validatePropertyValue() throw an exception if no metadata is found for the given property. // Resolved at compile time // Default: false
  *     auto_mapping?: array<string, array{ // Default: []
  *         services?: list<scalar|Param|null>,
+ *     }>,
+ * }
+ * @psalm-type TranslationConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     fallbacks?: Param|string|list<scalar|Param|null>,
+ *     logging?: bool|Param, // Resolved at compile time // Default: false
+ *     formatter?: scalar|Param|null, // Resolved at compile time // Default: "translator.formatter.default"
+ *     cache_dir?: scalar|Param|null, // Default: "%kernel.cache_dir%/translations"
+ *     default_path?: scalar|Param|null, // The default path used to load translations. // Resolved at compile time // Default: "%kernel.project_dir%/translations"
+ *     paths?: list<scalar|Param|null>,
+ *     pseudo_localization?: bool|array{
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         accents?: bool|Param, // Default: true
+ *         expansion_factor?: float|Param, // Default: 1.0
+ *         brackets?: bool|Param, // Default: true
+ *         parse_html?: bool|Param, // Default: false
+ *         localizable_html_attributes?: list<scalar|Param|null>,
+ *     },
+ *     providers?: array<string, array{ // Default: []
+ *         dsn?: scalar|Param|null,
+ *         domains?: array<string, scalar|Param|null>,
+ *         locales?: list<scalar|Param|null>,
+ *     }>,
+ *     globals?: array<string, Param|string|array{ // Default: []
+ *         value?: mixed,
+ *         message?: string|Param,
+ *         parameters?: array<string, scalar|Param|null>,
+ *         domain?: string|Param,
  *     }>,
  * }
  * @psalm-type TypeInfoConfig = bool|array{
@@ -425,9 +470,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     router?: RouterConfig,
  *     assets?: AssetConfig,
  *     asset_mapper?: mixed,
- *     translator?: mixed,
+ *     translator?: TranslationConfig,
  *     validation?: ValidationConfig,
- *     serializer?: mixed,
+ *     serializer?: SerializerConfig,
  *     property_access?: PropertyAccessConfig,
  *     type_info?: TypeInfoConfig,
  *     property_info?: PropertyInfoConfig,
@@ -1452,7 +1497,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     router?: RouterConfig,
  *     cache?: CacheConfig,
  *     asset?: AssetConfig,
+ *     serializer?: SerializerConfig,
  *     validation?: ValidationConfig,
+ *     translation?: TranslationConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
  *     property_info?: PropertyInfoConfig,
@@ -1472,7 +1519,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         translation?: TranslationConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1494,7 +1543,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         translation?: TranslationConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1515,7 +1566,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
+ *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         translation?: TranslationConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,

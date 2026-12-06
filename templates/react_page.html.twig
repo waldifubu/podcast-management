@@ -1,8 +1,0 @@
-{% extends 'base.html.twig' %}
-
-{% block title %}{{ title }} | Podcast Management{% endblock %}
-
-{% block body %}
-    {# assets/app.tsx mounts the React page named in data-page and passes data-props to it. #}
-    <div id="app" data-page="{{ page }}" data-props="{{ props|json_encode }}"></div>
-{% endblock %}

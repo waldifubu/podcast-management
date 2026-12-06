@@ -1,20 +1,26 @@
 import { Alert, Button, Form } from "react-bootstrap";
+import { Link } from "react-router";
 import AuthLayout from "../components/AuthLayout";
-import type { LoginPageProps } from "../types/pages";
+import { useAppConfig } from "../spa/config";
+import { paths } from "../spa/paths";
 
-export default function LoginPage({ csrfToken, lastUsername, error, loginUrl, registerUrl }: LoginPageProps) {
+/** The login page. The form posts to the server, where the firewall checks the credentials and the CSRF token. */
+export default function LoginPage() {
+    const { loginCsrfToken, lastUsername, loginError } = useAppConfig().auth;
+
     return (
         <AuthLayout
             title="Log in"
             footer={
                 <>
-                    No account yet? <a href={registerUrl}>Create one</a>
+                    No account yet? <Link to={paths.register()}>Create one</Link>
                 </>
             }
         >
-            {error && <Alert variant="danger">{error}</Alert>}
-            <Form method="post" action={loginUrl}>
-                <input type="hidden" name="_csrf_token" value={csrfToken} />
+            <title>Log in | Podcast Management</title>
+            {loginError && <Alert variant="danger">{loginError}</Alert>}
+            <Form method="post" action={paths.login()}>
+                <input type="hidden" name="_csrf_token" value={loginCsrfToken} />
                 <Form.Group className="mb-3" controlId="email">
                     <Form.Label>Email address</Form.Label>
                     <Form.Control type="email" name="email" defaultValue={lastUsername} autoComplete="email" required autoFocus />

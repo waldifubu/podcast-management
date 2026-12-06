@@ -21,3 +21,12 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # Lazy: the client is created only when GoogleCloudStorageProvider is used, not on every request
+    # that builds the StorageProviderRegistry. The values come from .env.local, never from the repository.
+    Google\Cloud\Storage\StorageClient:
+        lazy: true
+        factory: ['App\StorageProvider\GoogleStorageClientFactory', 'create']
+        arguments:
+            $keyFilePath: '%env(default::GOOGLE_CREDENTIALS_JSON_PATH)%'
+            $projectId: '%env(default::GOOGLE_PROJECT_ID)%'

@@ -30,15 +30,41 @@ final class AuthenticationTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testLoggedInUserIsRedirectedFromLoginAndRegister(): void
+    {
+        $this->createUser('host@example.com', 'secret-password');
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'host@example.com']);
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/login');
+        self::assertResponseRedirects('/');
+
+        $this->client->request('GET', '/register');
+        self::assertResponseRedirects('/');
+
+        $this->client->request('POST', '/register', [
+            '_csrf_token' => $this->csrfToken('register'),
+            'email' => 'second@example.com',
+            'password' => 'another-password',
+            'passwordConfirmation' => 'another-password',
+        ]);
+        self::assertResponseRedirects('/');
+        self::assertNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'second@example.com']));
+    }
+
     public function testLoginAndRegisterPagesRender(): void
     {
         $this->client->request('GET', '/login');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#app[data-page="login"]');
+        self::assertSelectorExists('#app[data-props]');
+        self::assertNull($this->config()['user'], 'Anonymous visitors get no user data.');
+        self::assertNull($this->config()['csrfTokens']);
+        self::assertNotEmpty($this->config()['auth']['loginCsrfToken']);
 
         $this->client->request('GET', '/register');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#app[data-page="register"]');
+        self::assertSelectorExists('#app[data-props]');
+        self::assertNotEmpty($this->config()['auth']['registerCsrfToken']);
     }
 
     public function testRegistrationCreatesUserAndLogsIn(): void
@@ -57,7 +83,7 @@ final class AuthenticationTest extends WebTestCase
 
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#app[data-page="home"]');
+        self::assertSame('listener@example.com', $this->config()['user']['email'] ?? null);
     }
 
     public function testRegistrationRejectsInvalidData(): void
@@ -134,6 +160,14 @@ final class AuthenticationTest extends WebTestCase
     private function csrfToken(string $tokenId): string
     {
         return static::getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function config(): array
+    {
+        return json_decode($this->pageProps(), true, flags: \JSON_THROW_ON_ERROR);
     }
 
     private function pageProps(): string

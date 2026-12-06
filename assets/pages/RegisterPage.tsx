@@ -1,24 +1,30 @@
 import { Alert, Button, Form } from "react-bootstrap";
+import { Link } from "react-router";
 import AuthLayout from "../components/AuthLayout";
 import FieldErrors from "../components/FieldErrors";
-import type { RegisterPageProps } from "../types/pages";
+import { useAppConfig } from "../spa/config";
+import { paths } from "../spa/paths";
 
-export default function RegisterPage({ csrfToken, email, errors, registerUrl, loginUrl }: RegisterPageProps) {
+/** The registration page. The form posts to the server, which validates it and logs the new user in. */
+export default function RegisterPage() {
+    const { registerCsrfToken: csrfToken, registerEmail: email, registerErrors: errors } = useAppConfig().auth;
+
     return (
         <AuthLayout
             title="Create an account"
             footer={
                 <>
-                    Already registered? <a href={loginUrl}>Log in</a>
+                    Already registered? <Link to={paths.login()}>Log in</Link>
                 </>
             }
         >
+            <title>Create an account | Podcast Management</title>
             {errors.form?.map((error) => (
                 <Alert variant="danger" key={error}>
                     {error}
                 </Alert>
             ))}
-            <Form method="post" action={registerUrl}>
+            <Form method="post" action={paths.register()}>
                 <input type="hidden" name="_csrf_token" value={csrfToken} />
                 <Form.Group className="mb-3" controlId="email">
                     <Form.Label>Email address</Form.Label>

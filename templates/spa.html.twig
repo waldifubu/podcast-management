@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }} | Podcast Management{% endblock %}
+
+{% block body %}
+    {# assets/index.tsx mounts the React app here. The app gets the config as JSON and decides by the path what to show. #}
+    <div id="app" data-props="{{ config|json_encode }}"></div>
+{% endblock %}

@@ -40,3 +40,13 @@ Thumbs.db
 # Other files and directories that should be ignored can be added below this line.
 .idea
 .phpunit.cache
+
+###> media storage ###
+# Files of the LocalfileProvider. They are data, not code.
+/uploads/
+###< media storage ###
+
+###> secrets ###
+# Google Cloud credentials. They must never be committed.
+/application_default_credentials.json
+###< secrets ###

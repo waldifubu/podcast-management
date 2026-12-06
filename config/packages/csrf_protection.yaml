@@ -6,4 +6,7 @@ framework:
             - authenticate
             - logout
             - register
+            - series
+            - episode
+            - media
             - switch_user

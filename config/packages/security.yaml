@@ -20,6 +20,8 @@ security:
             lazy: true
             provider: app_user_provider
             user_checker_on_refresh: true
+            # 401 JSON for /api, a redirect to the login form for pages.
+            entry_point: App\Security\AuthenticationEntryPoint
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -34,6 +36,8 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        # Covers and audio files are public, so podcast apps and browsers can load them. Only reading, only this route.
+        - { path: '^/api/file/[0-9a-fA-F-]{36}$', methods: [GET, HEAD], roles: PUBLIC_ACCESS }
         - { path: ^/(login|register)$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 

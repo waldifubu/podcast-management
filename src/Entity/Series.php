@@ -44,8 +44,41 @@ class Series
         set => trim($value);
     }
 
+    /** Apple Podcasts accepts up to 4000 bytes. */
     #[ORM\Column(type: Types::TEXT)]
+    #[Assert\Length(max: 4000)]
     public string $description = '';
+
+    /** The person or company that makes the show (itunes:author). */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $author = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $copyright = null;
+
+    /** Contact for podcast directories (itunes:owner). It is not a user of this application. */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    public ?string $ownerName = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    #[Assert\Length(max: 180)]
+    public ?string $ownerEmail = null;
+
+    /**
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    #[Assert\Count(max: 20)]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Length(max: 50)])]
+    public array $keywords = [];
+
+    /** True when other hosting platforms must not import the feed (podcast:locked). */
+    #[ORM\Column(options: ['default' => true])]
+    public bool $locked = true;
 
     /** Language of the content as a BCP 47 tag, such as "en" or "de-DE". */
     #[ORM\Column(length: 35)]
@@ -56,12 +89,33 @@ class Series
     #[ORM\Column(length: 20, enumType: PublicationStatus::class)]
     public private(set) PublicationStatus $status = PublicationStatus::Draft;
 
-    /** Time of the first publication. It stays set when the series goes back to draft. */
+    /**
+     * The pubDate of the feed channel. Editors can set it. Otherwise publish() sets it to the time of the first publication.
+     * It does not schedule anything: the status alone decides whether the feed is public.
+     */
     #[ORM\Column(type: DatePointType::NAME, nullable: true)]
-    public private(set) ?DatePoint $publishedAt = null;
+    public ?DatePoint $publishedAt = null;
 
     #[ORM\Column]
     public bool $explicit = false;
+
+    /** True when the show must not appear in Apple Podcasts (itunes:block). */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $blocked = false;
+
+    /**
+     * How often new episodes appear, as an iCalendar RRULE (RFC 5545), such as "FREQ=WEEKLY;BYDAY=MO".
+     * The feed publishes it in the podcast:updateFrequency tag. Null means no regular schedule.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    #[Assert\Regex('/^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;[A-Z]+=[A-Z0-9+,\-]+)*$/', message: 'Use an RRULE such as FREQ=WEEKLY or FREQ=WEEKLY;BYDAY=MO,WE.')]
+    public ?string $frequency = null;
+
+    /** Minutes that a client may cache the feed before it reads it again (the ttl tag of RSS 2.0). */
+    #[ORM\Column(options: ['default' => 60])]
+    #[Assert\Range(min: 1, max: 10080)]
+    public int $ttl = 60;
 
     /** True when no more episodes will follow (itunes:complete). */
     #[ORM\Column]
@@ -82,7 +136,7 @@ class Series
      * @var Collection<int, Episode>
      */
     #[ORM\OneToMany(targetEntity: Episode::class, mappedBy: 'series', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['publishedAt' => 'DESC'])]
+    #[ORM\OrderBy(['publishedAt' => \SortDirection::Descending])]
     public private(set) Collection $episodes;
 
     #[ORM\Column(type: DatePointType::NAME)]

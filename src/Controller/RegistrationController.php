@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Dto\RegistrationData;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Security\Attribute\RedirectIfAuthenticated;
+use App\Service\AppConfigFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -12,25 +14,21 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class RegistrationController extends AbstractController
 {
     #[Route('/register', name: 'app_register', methods: [Request::METHOD_GET, Request::METHOD_POST])]
+    #[RedirectIfAuthenticated]
     public function register(
         Request $request,
         UserRepository $userRepository,
         UserPasswordHasherInterface $passwordHasher,
         EntityManagerInterface $entityManager,
         ValidatorInterface $validator,
-        CsrfTokenManagerInterface $csrfTokenManager,
+        AppConfigFactory $configFactory,
         Security $security,
     ): Response {
-        if (null !== $this->getUser()) {
-            return $this->redirectToRoute('app_home');
-        }
-
         /** @var array<string, list<string>> $errors */
         $errors = [];
         $email = '';
@@ -67,16 +65,9 @@ final class RegistrationController extends AbstractController
             }
         }
 
-        return $this->render('react_page.html.twig', [
+        return $this->render('spa.html.twig', [
             'title' => 'Create an account',
-            'page' => 'register',
-            'props' => [
-                'csrfToken' => $csrfTokenManager->getToken('register')->getValue(),
-                'email' => $email,
-                'errors' => (object) $errors,
-                'registerUrl' => $this->generateUrl('app_register'),
-                'loginUrl' => $this->generateUrl('app_login'),
-            ],
+            'config' => $configFactory->create(registerEmail: $email, registerErrors: $errors),
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }
