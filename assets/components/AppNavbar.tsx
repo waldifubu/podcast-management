@@ -1,4 +1,4 @@
-import { Button, Container, Form, Navbar } from "react-bootstrap";
+import { Button, Container, Form, Nav, Navbar } from "react-bootstrap";
 import { Link } from "react-router";
 import { useUserConfig } from "../spa/config";
 import { paths } from "../spa/paths";
@@ -17,6 +17,14 @@ export default function AppNavbar() {
                     <Navbar.Brand as={Link} to={paths.home()} className="text-primary fw-semibold">
                         Podcast Management
                     </Navbar.Brand>
+                    <Nav className="me-auto ms-3">
+                        <Nav.Link as={Link} to={paths.home()}>
+                            Podcasts
+                        </Nav.Link>
+                        <Nav.Link as={Link} to={paths.persons()}>
+                            People
+                        </Nav.Link>
+                    </Nav>
                     <Form method="post" action={user.logoutUrl} className="d-flex align-items-center gap-3">
                         <Navbar.Text>{user.email}</Navbar.Text>
                         <input type="hidden" name="_csrf_token" value={user.logoutCsrfToken} />

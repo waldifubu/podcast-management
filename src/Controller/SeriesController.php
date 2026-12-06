@@ -7,6 +7,7 @@ use App\Entity\Episode;
 use App\Entity\Series;
 use App\Repository\SeriesRepository;
 use App\Service\MediaUrlResolver;
+use App\Service\PersonCreditResolver;
 use App\Service\SeriesSlugGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ final class SeriesController extends AbstractController
     public function __construct(
         private readonly ValidatorInterface $validator,
         private readonly EntityManagerInterface $entityManager,
+        private readonly PersonCreditResolver $personCredits,
     ) {
     }
 
@@ -83,6 +85,7 @@ final class SeriesController extends AbstractController
             'ttl' => $series->ttl,
             'frequency' => $series->frequency,
             'keywords' => $series->keywords,
+            'people' => PersonCreditResolver::describe($series->people),
             'publishedAt' => $series->publishedAt?->format(\DATE_ATOM),
             'createdAt' => $series->createdAt->format(\DATE_ATOM),
             'updatedAt' => $series->updatedAt->format(\DATE_ATOM),
@@ -134,6 +137,7 @@ final class SeriesController extends AbstractController
             'frequency' => $series->frequency ?? '',
             'publishedAt' => $series->publishedAt?->format(\DATE_ATOM),
             'keywords' => $series->keywords,
+            'people' => PersonCreditResolver::describe($series->people),
         ]);
     }
 
@@ -182,6 +186,7 @@ final class SeriesController extends AbstractController
         $series->frequency = self::nullIfBlank($input->frequency);
         $series->publishedAt = null !== $input->publishedAt ? DatePoint::createFromInterface($input->publishedAt) : null;
         $series->keywords = array_values(array_unique(array_map(trim(...), $input->keywords)));
+        $series->replacePeople($this->personCredits->resolve($input->people, 'people', $input));
 
         $violations = $this->validator->validate($series);
         if (\count($violations) > 0) {

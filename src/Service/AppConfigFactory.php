@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Enum\Category;
+use App\Person\PersonTaxonomy;
 use App\Enum\EpisodeType;
 use App\Enum\SeriesType;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -44,6 +45,7 @@ final readonly class AppConfigFactory
                 'series' => $this->token('series'),
                 'episode' => $this->token('episode'),
                 'media' => $this->token('media'),
+                'person' => $this->token('person'),
             ],
             // The forms of the login and the registration post to the server, so the app needs their tokens and
             // the result of the last post (the error and the entered values).
@@ -60,6 +62,12 @@ final readonly class AppConfigFactory
                 Category::cases(),
             ),
             'seriesTypes' => array_map(static fn (SeriesType $type): string => $type->value, SeriesType::cases()),
+            // The groups and roles of the Podcast Taxonomy Project for the person form.
+            'personGroups' => array_map(
+                static fn (string $group, array $roles): array => ['group' => $group, 'roles' => $roles],
+                array_keys(PersonTaxonomy::GROUPS),
+                array_values(PersonTaxonomy::GROUPS),
+            ),
             'episodeTypes' => array_map(static fn (EpisodeType $type): string => $type->value, EpisodeType::cases()),
         ];
     }

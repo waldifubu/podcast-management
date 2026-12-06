@@ -11,7 +11,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class EpisodeInput
 {
     /**
-     * @param list<string> $keywords
+     * @param list<string>            $keywords
+     * @param list<PersonCreditInput> $guests   the people of this episode besides the team of the series
      */
     public function __construct(
         #[Assert\Positive]
@@ -52,6 +53,11 @@ final class EpisodeInput
         #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Length(max: 255)]
         public readonly string $author = '',
+
+        #[Assert\Count(max: 50)]
+        #[Assert\Valid]
+        #[Assert\Unique(fields: ['personId', 'group', 'role'], message: 'This person is listed twice with the same role.')]
+        public readonly array $guests = [],
     ) {
     }
 }

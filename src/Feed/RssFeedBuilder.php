@@ -120,6 +120,7 @@ final readonly class RssFeedBuilder
             $frequency = $this->add($document, $channel, 'podcast:updateFrequency', ucfirst(strtolower(explode(';', substr($series->frequency, 5))[0])), self::NS_PODCAST);
             $frequency->setAttribute('rrule', $series->frequency);
         }
+        $this->addPeople($document, $channel, $series->people);
 
         foreach ($episodes as $episode) {
             $this->addItem($document, $channel, $episode, $baseUrl);
@@ -196,6 +197,29 @@ final readonly class RssFeedBuilder
                 $this->add($document, $item, 'itunes:episode', $number, self::NS_ITUNES);
             }
             $this->add($document, $item, 'podcast:episode', $number, self::NS_PODCAST);
+        }
+        // The people of an item replace the people of the channel (Podcasting 2.0), so an item with guests lists the team of the series again.
+        // An item without guests lists nobody: apps then show the people of the channel.
+        if (!$episode->guests->isEmpty()) {
+            $this->addPeople($document, $item, [...$episode->series->people, ...$episode->guests]);
+        }
+    }
+
+    /**
+     * @param iterable<SeriesPerson|EpisodePerson> $credits
+     */
+    private function addPeople(\DOMDocument $document, \DOMElement $parent, iterable $credits): void
+    {
+        foreach ($credits as $credit) {
+            $person = $this->add($document, $parent, 'podcast:person', $credit->person->name, self::NS_PODCAST);
+            $person->setAttribute('role', strtolower($credit->role));
+            $person->setAttribute('group', strtolower($credit->group));
+            if (null !== $credit->person->img) {
+                $person->setAttribute('img', $credit->person->img);
+            }
+            if (null !== $credit->person->href) {
+                $person->setAttribute('href', $credit->person->href);
+            }
         }
     }
 

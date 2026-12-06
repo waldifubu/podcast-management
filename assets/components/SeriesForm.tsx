@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 import FieldErrors from "./FieldErrors";
 import InfoTooltip from "./InfoTooltip";
 import KeywordInput from "./KeywordInput";
+import PersonCreditsEditor from "./PersonCreditsEditor";
 import YesNoToggle from "./YesNoToggle";
 import { frequencyExamples, frequencyLinks, rruleParts, seriesHelp, typeDescriptions } from "../content/seriesHelp";
 import type { SeriesFormProps } from "../types/components";
@@ -54,6 +55,7 @@ const defaultValues: SeriesFormValues = {
     frequency: "",
     publishedAt: null,
     keywords: [],
+    people: [],
 };
 
 /** Splits a stored category into the values of the two selects. */
@@ -436,6 +438,20 @@ export default function SeriesForm({
                             />
                             <Form.Text muted>Example: crime, thriller, mystery, detective, radio play</Form.Text>
                             <FieldErrors errors={errors.keywords} />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="people">
+                            <Form.Label>
+                                People <InfoTooltip id="series-people-help" text={seriesHelp.people} />
+                            </Form.Label>
+                            <PersonCreditsEditor
+                                id="people"
+                                credits={formData.people}
+                                onChange={(people) => update("people", people)}
+                                addLabel="Add person"
+                                emptyText="Nobody is assigned yet."
+                                errors={errors.people}
+                            />
                         </Form.Group>
 
                         <Row className="mb-4 gy-3">

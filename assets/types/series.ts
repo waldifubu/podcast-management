@@ -1,6 +1,7 @@
 import type { FieldErrorMap } from "./api";
 import type { EpisodeListItem } from "./episode";
 import type { CoverInfo } from "./media";
+import type { PersonCredit } from "./person";
 
 export type SeriesType = "episodic" | "serial";
 
@@ -36,6 +37,8 @@ export interface SeriesFormValues {
     /** ISO 8601 with time zone, or null for no date. */
     publishedAt: string | null;
     keywords: string[];
+    /** The regular team of the show, each with the group and the role in this show. */
+    people: PersonCredit[];
 }
 
 /** The JSON body of POST /api/series and PUT /api/series/{id}. */
@@ -54,6 +57,7 @@ export type SeriesHelpField =
     | "author"
     | "owner"
     | "websiteUrl"
+    | "people"
     | "language"
     | "explicit"
     | "complete"
@@ -121,6 +125,8 @@ export interface SeriesDetails {
     ttl: number;
     frequency: string | null;
     keywords: string[];
+    /** The regular team of the show. */
+    people: PersonCredit[];
     publishedAt: string | null;
     createdAt: string;
     updatedAt: string;

@@ -1,3 +1,4 @@
+import type { PersonCredit, PersonFormValues, PersonGroupOption } from "./person";
 import type { ReactNode } from "react";
 import type { HttpMethod } from "./api";
 import type { CoverInfo, RadioplayInfo } from "./media";
@@ -127,9 +128,43 @@ export interface RadioplayUploadCardProps {
 export interface CoverUploadCardProps {
     /** Who the cover belongs to, for the texts: "episode" (default) or "podcast". */
     subject?: "episode" | "podcast";
+    /** Shows the card as an accordion that starts closed. Default: always open. */
+    collapsible?: boolean;
     /** POST /api/episodes/{id}/cover or POST /api/series/{id}/cover. */
     uploadUrl: string;
     csrfToken: string;
     /** The current cover, or null. */
     cover: CoverInfo | null;
+}
+
+export interface PersonAvatarProps {
+    /** The URL of the picture, or null for the placeholder. */
+    img: string | null | undefined;
+    /** Width and height in pixels. */
+    size?: number;
+}
+
+export interface PersonCreditsEditorProps {
+    id: string;
+    credits: PersonCredit[];
+    onChange: (credits: PersonCredit[]) => void;
+    /** People that are shown but cannot be changed here, such as the team of the podcast in the episode form. */
+    inherited?: PersonCredit[];
+    inheritedLabel?: string;
+    addLabel: string;
+    /** Shown when "credits" is empty. */
+    emptyText: string;
+    /** The server-side errors of the field. */
+    errors?: string[];
+}
+
+export interface PersonFormProps {
+    mode: "create" | "edit";
+    submitUrl: string;
+    submitMethod: "POST" | "PUT";
+    csrfToken: string;
+    groups: PersonGroupOption[];
+    cancelTo: string;
+    onSaved: () => void;
+    initialValues: PersonFormValues;
 }

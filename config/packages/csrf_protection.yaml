@@ -9,4 +9,5 @@ framework:
             - series
             - episode
             - media
+            - person
             - switch_user

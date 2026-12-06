@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import FieldErrors from "./FieldErrors";
 import InfoTooltip from "./InfoTooltip";
 import KeywordInput from "./KeywordInput";
+import PersonCreditsEditor from "./PersonCreditsEditor";
 import YesNoToggle from "./YesNoToggle";
 import { episodeHelp, episodeTypeDescriptions } from "../content/episodeHelp";
 import type { EpisodeFormProps } from "../types/components";
@@ -38,6 +39,7 @@ export default function EpisodeForm({
     const [keywords, setKeywords] = useState<string[]>(initialValues.keywords);
     const [episodeType, setEpisodeType] = useState<EpisodeType>(initialValues.episodeType);
     const [author, setAuthor] = useState(initialValues.author);
+    const [guests, setGuests] = useState(initialValues.guests);
     const [errors, setErrors] = useState<EpisodeFieldErrors>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -59,6 +61,7 @@ export default function EpisodeForm({
             keywords,
             episodeType,
             author,
+            guests,
         };
 
         try {
@@ -213,6 +216,22 @@ export default function EpisodeForm({
                             <KeywordInput id="keywords" keywords={keywords} onChange={setKeywords} isInvalid={!!errors.keywords} />
                             <Form.Text muted>Example: crime, thriller, mystery, detective, maritime, radio play</Form.Text>
                             <FieldErrors errors={errors.keywords} />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="guests">
+                            <Form.Label>
+                                People <InfoTooltip id="episode-guests-help" text={episodeHelp.guests} />
+                            </Form.Label>
+                            <PersonCreditsEditor
+                                id="guests"
+                                credits={guests}
+                                onChange={setGuests}
+                                inherited={series.people}
+                                inheritedLabel="Team of the podcast (taken from the podcast, always listed):"
+                                addLabel="Add guest"
+                                emptyText="No guests. Add a person who takes part in this episode only."
+                                errors={errors.guests}
+                            />
                         </Form.Group>
 
                         <Form.Group className="mb-3" controlId="episodeType">

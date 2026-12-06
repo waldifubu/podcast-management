@@ -5,6 +5,8 @@ namespace App\Entity;
 use App\Enum\EpisodeType;
 use App\Enum\PublicationStatus;
 use App\Repository\EpisodeRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\DatePointType;
@@ -113,6 +115,17 @@ class Episode
     #[Assert\Valid]
     public ?Cover $cover = null;
 
+    /**
+     * The people who take part in this episode besides the team of the series, such as guests (podcast:person of
+     * the item). The feed lists the team of the series and these guests, because the people of an item replace
+     * the people of the channel.
+     *
+     * @var Collection<int, EpisodePerson>
+     */
+    #[ORM\OneToMany(targetEntity: EpisodePerson::class, mappedBy: 'episode', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    public private(set) Collection $guests;
+
     #[ORM\Column(type: DatePointType::NAME)]
     public private(set) DatePoint $createdAt;
 
@@ -125,9 +138,23 @@ class Episode
         $this->guid = Uuid::v4();
         $this->series = $series;
         $this->title = $title;
+        $this->guests = new ArrayCollection();
         $this->createdAt = new DatePoint();
         $this->updatedAt = $this->createdAt;
         $series->addEpisode($this);
+    }
+
+    /**
+     * Replaces the guests. The order of the list is kept.
+     *
+     * @param list<array{person: Person, group: string, role: string}> $credits
+     */
+    public function replaceGuests(array $credits): void
+    {
+        $this->guests->clear();
+        foreach (array_values($credits) as $position => $credit) {
+            $this->guests->add(new EpisodePerson($this, $credit['person'], $credit['group'], $credit['role'], $position));
+        }
     }
 
     /**

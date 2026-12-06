@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { Card, Table } from "react-bootstrap";
 import { Link, useNavigate } from "react-router";
+import RssIcon from "../components/RssIcon";
 import LoadFailedAlert from "../components/LoadFailedAlert";
 import LoadingCard from "../components/LoadingCard";
 import StatusBadge from "../components/StatusBadge";
@@ -35,9 +36,16 @@ export default function HomePage() {
             <title>Podcasts | Podcast Management</title>
             <div className="d-flex align-items-center justify-content-between mb-3">
                 <h1 className="h3 mb-0">Podcasts</h1>
-                <LinkButton to={paths.seriesNew()}>
-                    Create podcast
-                </LinkButton>
+                <div className="d-flex gap-2">
+                    <LinkButton to={paths.personNew()} variant="outline-primary">
+                        <i className="bi bi-person-circle me-2" aria-hidden="true" />
+                        Create Person
+                    </LinkButton>
+                    <LinkButton to={paths.seriesNew()} variant="outline-primary">
+                        <RssIcon className="me-2" />
+                        Create Podcast
+                    </LinkButton>
+                </div>
             </div>
 
             {state.status === "loading" && <LoadingCard text="Loading the podcasts…" />}

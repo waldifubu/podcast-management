@@ -7,6 +7,7 @@ use App\Entity\Episode;
 use App\Entity\Series;
 use App\Enum\SeriesType;
 use App\Service\MediaUrlResolver;
+use App\Service\PersonCreditResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\DatePoint;
@@ -30,6 +31,7 @@ final class EpisodeController extends AbstractController
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly PersonCreditResolver $personCredits,
     ) {
     }
 
@@ -67,6 +69,7 @@ final class EpisodeController extends AbstractController
                 'keywords' => $episode->keywords,
                 'episodeType' => $episode->episodeType->value,
                 'author' => $episode->author ?? '',
+                'guests' => PersonCreditResolver::describe($episode->guests),
             ],
         ]);
     }
@@ -106,5 +109,6 @@ final class EpisodeController extends AbstractController
         $episode->episodeType = $input->episodeType;
         $episode->explicit = $input->explicit;
         $episode->publishedAt = null !== $input->publishedAt ? DatePoint::createFromInterface($input->publishedAt) : null;
+        $episode->replaceGuests($this->personCredits->resolve($input->guests, 'guests', $input));
     }
 }

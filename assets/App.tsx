@@ -14,6 +14,8 @@ const HomePage: ComponentType = lazy(() => import("./pages/HomePage"));
 const SeriesDetailPage: ComponentType = lazy(() => import("./pages/SeriesDetailPage"));
 const SeriesFormPage = lazy(() => import("./pages/SeriesFormPage"));
 const EpisodeFormPage = lazy(() => import("./pages/EpisodeFormPage"));
+const PersonListPage: ComponentType = lazy(() => import("./pages/PersonListPage"));
+const PersonFormPage = lazy(() => import("./pages/PersonFormPage"));
 const NotFoundPage: ComponentType = lazy(() => import("./pages/NotFoundPage"));
 const LoginPage: ComponentType = lazy(() => import("./pages/LoginPage"));
 const RegisterPage: ComponentType = lazy(() => import("./pages/RegisterPage"));
@@ -29,6 +31,9 @@ const routes: RouteObject[] = [
     { path: "/series/edit/:seriesId", element: <SeriesFormPage mode="edit" /> },
     { path: "/episode/add/:seriesId", element: <EpisodeFormPage mode="create" /> },
     { path: "/episode/edit/:episodeId", element: <EpisodeFormPage mode="edit" /> },
+    { path: "/persons", element: <PersonListPage /> },
+    { path: "/person/create", element: <PersonFormPage mode="create" /> },
+    { path: "/person/edit/:personId", element: <PersonFormPage mode="edit" /> },
     { path: "*", element: <NotFoundPage /> },
 ];
 

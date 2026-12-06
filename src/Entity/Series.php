@@ -147,6 +147,15 @@ class Series
     #[ORM\OrderBy(['publishedAt' => \SortDirection::Descending])]
     public private(set) Collection $episodes;
 
+    /**
+     * The regular team of the show (podcast:person of the channel).
+     *
+     * @var Collection<int, SeriesPerson>
+     */
+    #[ORM\OneToMany(targetEntity: SeriesPerson::class, mappedBy: 'series', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    public private(set) Collection $people;
+
     #[ORM\Column(type: DatePointType::NAME)]
     public private(set) DatePoint $createdAt;
 
@@ -160,6 +169,7 @@ class Series
         $this->title = $title;
         $this->language = $language;
         $this->episodes = new ArrayCollection();
+        $this->people = new ArrayCollection();
         $this->createdAt = new DatePoint();
         $this->updatedAt = $this->createdAt;
     }
@@ -174,6 +184,19 @@ class Series
         }
         if (!$this->episodes->contains($episode)) {
             $this->episodes->add($episode);
+        }
+    }
+
+    /**
+     * Replaces the team of the show. The order of the list is kept.
+     *
+     * @param list<array{person: Person, group: string, role: string}> $credits
+     */
+    public function replacePeople(array $credits): void
+    {
+        $this->people->clear();
+        foreach (array_values($credits) as $position => $credit) {
+            $this->people->add(new SeriesPerson($this, $credit['person'], $credit['group'], $credit['role'], $position));
         }
     }
 

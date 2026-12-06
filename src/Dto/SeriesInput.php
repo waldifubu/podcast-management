@@ -12,7 +12,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class SeriesInput
 {
     /**
-     * @param list<string> $keywords
+     * @param list<string>            $keywords
+     * @param list<PersonCreditInput> $people
      */
     public function __construct(
         #[Assert\NotBlank(normalizer: 'trim')]
@@ -71,6 +72,12 @@ final class SeriesInput
         #[Assert\Count(max: 20)]
         #[Assert\All([new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(max: 50)])]
         public readonly array $keywords = [],
+
+        /** The regular team of the show. */
+        #[Assert\Count(max: 50)]
+        #[Assert\Valid]
+        #[Assert\Unique(fields: ['personId', 'group', 'role'], message: 'This person is listed twice with the same role.')]
+        public readonly array $people = [],
     ) {
     }
 }

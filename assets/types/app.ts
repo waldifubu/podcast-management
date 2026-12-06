@@ -1,3 +1,4 @@
+import type { PersonGroupOption } from "./person";
 import type { EpisodeType } from "./episode";
 import type { CategoryOption, SeriesType } from "./series";
 
@@ -12,6 +13,7 @@ export interface CsrfTokens {
     series: string;
     episode: string;
     media: string;
+    person: string;
 }
 
 export type RegistrationField = "form" | "email" | "password" | "passwordConfirmation";
@@ -38,6 +40,7 @@ export interface AppConfig {
     csrfTokens: CsrfTokens | null;
     auth: AuthConfig;
     categories: CategoryOption[];
+    personGroups: PersonGroupOption[];
     seriesTypes: SeriesType[];
     episodeTypes: EpisodeType[];
 }

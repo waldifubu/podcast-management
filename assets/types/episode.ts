@@ -1,5 +1,6 @@
 import type { FieldErrorMap } from "./api";
 import type { CoverInfo, RadioplayInfo } from "./media";
+import type { PersonCredit } from "./person";
 import type { PublicationStatus, SeriesType } from "./series";
 
 export type EpisodeType = "full" | "trailer" | "bonus";
@@ -23,6 +24,8 @@ export interface EpisodeFormValues {
     keywords: string[];
     episodeType: EpisodeType;
     author: string;
+    /** The people of this episode besides the team of the podcast, such as guests. */
+    guests: PersonCredit[];
 }
 
 /** The JSON body of POST /api/series/{id}/episodes. */
@@ -42,6 +45,8 @@ export interface EpisodeSeriesSummary {
     /** The author of the series, or "". The form uses it as the default author of the episode. */
     author: string;
     episodeCount: number;
+    /** The team of the podcast. Its people take part in every episode. */
+    people: PersonCredit[];
     /** The route of the detail page of the series. */
     detailPath: string;
 }

@@ -62,6 +62,7 @@ export default function EpisodeFormPage({ mode }: FormPageProps) {
         explicit: seriesData.explicit,
         author: seriesData.author ?? "",
         episodeCount: seriesData.episodes.length,
+        people: seriesData.people,
         detailPath: paths.seriesDetail(seriesId),
     };
 
@@ -80,6 +81,7 @@ export default function EpisodeFormPage({ mode }: FormPageProps) {
                   keywords: [],
                   episodeType: "full",
                   author: seriesData.author ?? "",
+                  guests: [],
               };
 
     return (

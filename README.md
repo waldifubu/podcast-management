@@ -10,6 +10,8 @@ A web application to manage RSS podcasts. The current version contains user regi
 | `Episode` | One item of the feed. Belongs to one series. |
 | `Radioplay` | The audio file of an episode (the enclosure of the RSS item). |
 | `Cover` | The image of a series or an episode. |
+| `Person` | A person of interest (podcast:person). Independent of any show. |
+| `SeriesPerson`, `EpisodePerson` | Assign a person to a series or an episode with its own group and role. |
 
 Conventions:
 
@@ -118,7 +120,24 @@ Episodes can have a season number and a season title. The feed lists episodes by
 
 Episode numbers can have decimals (30.1, 30.2). Media URLs in the feed are absolute and end with the file extension: with `MEDIA_BASE_URL` it is the base plus the storage key, without it `/media/{uuid}.{ext}` (public, same delivery as `/api/file/{uuid}`). `podcast:guid` is the id of the series until the public feed URL is final.
 
-Not in the feed yet, for lack of data: `podcast:person` (no people), `podcast:transcript` (no transcript files).
+Not in the feed yet, for lack of data: `podcast:transcript` (no transcript files). The people are described under "People".
+
+## People (podcast:person)
+
+The home page has a "Create person" button next to "Create podcast". The navigation bar has a "People" page (`/persons`) with edit and delete, and the form is at `/person/create` and `/person/edit/{id}`. The API is `GET/POST /api/persons` and `GET/PUT/DELETE /api/persons/{id}` (CSRF token `person`; login required).
+
+A person has the fields of `podcast:person`: name (required, up to 128 characters), href and img (both optional, `https:` URLs), and a default group and role (from the Podcast Taxonomy Project, see `App\Person\PersonTaxonomy`; default Cast / Host). The default group and role only prefill a new assignment. The role of a person belongs to the assignment, so one person can be a host in one show and a guest in another, or have two roles in the same show.
+
+### Assignments
+
+- **Podcast:** the form has a "People" field with one row per person (person, group, role). The rows are stored in `series_person` (`SeriesPerson`) in the order of the list. API field: `people` of `POST /api/series` and `PUT /api/series/{id}`, returned by `GET /api/series/{id}` and `GET /api/series/{id}/details`.
+- **Episode:** the form shows the people of the podcast as read-only badges and lets you add guests with their own group and role. The guests are stored in `episode_person` (`EpisodePerson`). API field: `guests` of `POST /api/series/{id}/episodes` and `PUT /api/episodes/{id}`, returned in `values.guests` by `GET /api/episodes/{id}`.
+- **Detail page of a podcast:** the card with the details lists the people with picture (`img`, a placeholder icon when there is none or the picture does not load), name (linked to `href`) and role. The "Upload Cover" card below it is an accordion that starts closed.
+- Each entry is `{personId, group, role}`. An unknown person id, a group outside the taxonomy, a role that does not belong to the group, or the same person with the same role twice answers 422. Deleting a person deletes its assignments.
+
+### Feed output
+
+The channel lists the people of the podcast as `<podcast:person role="host" group="cast" img="..." href="...">Name</podcast:person>` (role and group in lower case, `img` and `href` only when set). In the specification, the people of an item replace the people of the channel. Therefore an episode with guests lists the people of the podcast and then the guests. An episode without guests writes no `podcast:person`, so podcast apps show the people of the channel.
 
 ## Media URLs
 
@@ -133,4 +152,11 @@ Multipart fields of all upload endpoints: `file`, `_token` (CSRF token `media`),
 | `POST /api/series/{id}/cover`, `POST /api/episodes/{id}/cover` | JPEG or PNG, up to 10 MB. |
 | `POST /api/episodes/{id}/radioplay` | MP3, M4A, OGG, WAV or FLAC, up to 300 MB. The type comes from the content. getID3 reads the playing time into `durationInSeconds`. A file without a readable playing time is rejected. |
 
-The processor checks the file first, then the provider stores it, then the entity is saved. A new file replaces the old one, and the old file is deleted at its own storage after the database change succeeded. `GET /api/file/{uuid}` is public and delivers covers and radioplays. Files in the `local` storage answer range requests (HTTP 206), so audio players can seek. Files in the `google` storage are streamed through the app and support range requests too (the Range header goes to Google; 206 with Content-Range, 416 for a range outside the file). The `terabox` provider answers HTTP 501.
+The processor checks the file first, then the provider stores it, then the entity is saved. A new file replaces the old one, and the old file is deleted at its own storage after the database change succeeded. `GET /api/file/{uuid}` is public and delivers covers and radioplays. Files in the `local` storage answer range requests (HTTP 206), so audio players can seek. Files in the `google` storage are streamed through the app by `GET /api/file/{uuid}` and support range requests too (the Range header goes to Google; 206 with Content-Range, 416 for a range outside the file). The `terabox` provider answers HTTP 501.
+
+### Redirect to Google (`/media/{uuid}.{ext}`)
+
+The feed always contains the stable address of the app, `MEDIA_BASE_URL` or the app host plus `/media/{uuid}.{ext}`. For a file in the `google` storage this route answers `302` with `Location: https://storage.googleapis.com/{bucket}/{object}` (cache `public, max-age=300`), so Google delivers the file and handles range requests. Because the address in the feed does not change, the storage can be switched later without touching the feed. Files in other storages are delivered as before. `GET /api/file/{uuid}` (used by the admin pages) never redirects.
+
+- `GOOGLE_PUBLIC_REDIRECT=1` (default in `.env`) switches the redirect on. With `0`, or without `GOOGLE_BUCKET_NAME`, the app streams the file itself.
+- The bucket must be publicly readable (for example `allUsers` with `roles/storage.objectViewer`), otherwise Google answers 403 for podcast apps.

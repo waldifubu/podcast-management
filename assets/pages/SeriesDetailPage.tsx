@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import CoverUploadCard from "../components/CoverUploadCard";
 import LoadFailedAlert from "../components/LoadFailedAlert";
 import LoadingCard from "../components/LoadingCard";
+import PersonAvatar from "../components/PersonAvatar";
 import MediaCell from "../components/MediaCell";
 import StatusBadge from "../components/StatusBadge";
 import { api, paths } from "../spa/paths";
@@ -114,6 +115,30 @@ export default function SeriesDetailPage() {
                             </Col>
                         ))}
                     </Row>
+                    {series.people.length > 0 && (
+                        <div className="mt-3">
+                            <div className="small text-body-secondary mb-2">People</div>
+                            <div className="d-flex flex-wrap gap-3">
+                                {series.people.map((credit, index) => (
+                                    <div key={`${credit.personId}-${credit.group}-${credit.role}-${index}`} className="d-flex align-items-center gap-2">
+                                        <PersonAvatar img={credit.img} />
+                                        <div className="lh-sm">
+                                            <div className="fw-semibold">
+                                                {credit.href ? (
+                                                    <a href={credit.href} target="_blank" rel="noreferrer">
+                                                        {credit.name}
+                                                    </a>
+                                                ) : (
+                                                    credit.name
+                                                )}
+                                            </div>
+                                            <div className="small text-body-secondary">{credit.role}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     {series.keywords.length > 0 && (
                         <div className="mt-2 d-flex flex-wrap gap-1">
                             {series.keywords.map((keyword) => (
@@ -129,6 +154,7 @@ export default function SeriesDetailPage() {
             <CoverUploadCard
                 key={series.id}
                 subject="podcast"
+                collapsible
                 uploadUrl={api.seriesCover(series.id)}
                 csrfToken={csrfTokens.media}
                 cover={series.cover}

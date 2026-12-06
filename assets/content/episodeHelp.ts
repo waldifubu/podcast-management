@@ -6,6 +6,9 @@ export const episodeHelp = {
     episodeNumber: "The number of the episode (podcast:episode, and itunes:episode for whole numbers). It can have decimals, such as 30.1 and 30.2 for the parts of an episode. The form suggests the number after the existing episodes. Serial podcasts need it.",
     seasonNumber: "The season of the episode (itunes:season and podcast:season). Leave it empty when the show has no seasons. Episodes are listed by season, then by episode number.",
     seasonName: "The title of the season, such as \"The Hound\" (the name of podcast:season).",
+    guests:
+        "The people who take part in this episode besides the team of the podcast, such as a guest (podcast:person of the episode). Each has a group and a role in this episode. " +
+        "An episode with guests lists the team of the podcast and the guests.",
     explicit: "Yes shows an Explicit parental advisory for this episode in Apple Podcasts.",
     description: "Plain text that describes the episode (the description tag). Apple Podcasts accepts up to 4000 bytes.",
     content: "Like the description, but with HTML, for example links or paragraphs (content:encoded).",

@@ -55,7 +55,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
       vite:
-        specifier: ^8.0
+        specifier: ^8.4
         version: 8.4.1
       vite-plugin-symfony:
         specifier: ^8.2

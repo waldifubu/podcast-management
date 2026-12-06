@@ -40,6 +40,8 @@ final class GoogleCloudStorageProvider implements StorageProviderInterface
         private readonly bool $debug = false,
         #[Autowire('%env(bool:default::GOOGLE_SIGNED_URLS)%')]
         private readonly bool $signedUrls = false,
+        #[Autowire('%env(bool:default::GOOGLE_PUBLIC_REDIRECT)%')]
+        private readonly bool $publicRedirect = false,
     ) {
     }
 
@@ -49,6 +51,20 @@ final class GoogleCloudStorageProvider implements StorageProviderInterface
     public function usesSignedUrls(): bool
     {
         return $this->signedUrls;
+    }
+
+    /**
+     * The direct public address of an object (https://storage.googleapis.com/BUCKET/OBJECT), to which the stable media
+     * URL of the feed redirects. Null when the redirect is switched off (GOOGLE_PUBLIC_REDIRECT=0) or no bucket is set.
+     * The bucket must allow public reads, otherwise Google answers 403.
+     */
+    public function publicRedirectUrl(string $storageKey): ?string
+    {
+        if (!$this->publicRedirect || null === $this->bucketName || '' === $this->bucketName) {
+            return null;
+        }
+
+        return \sprintf('https://storage.googleapis.com/%s/%s', $this->bucketName, implode('/', array_map(rawurlencode(...), explode('/', $storageKey))));
     }
 
     /**

@@ -151,6 +151,15 @@ final class MediaController extends AbstractController
 
         $file = $media->file;
         $provider = $providers->get($file->storage);
+        // The stable address of the feed (/media/...) hands the delivery over to Google. Only files in the Google storage are redirected.
+        if ($provider instanceof GoogleCloudStorageProvider && 'get_media_file' === $request->attributes->get('_route') && null !== ($publicUrl = $provider->publicRedirectUrl($file->storageKey))) {
+            // 302, not 301: the storage can change later, and apps must not remember the target for good.
+            $response = new RedirectResponse($publicUrl, Response::HTTP_FOUND);
+            $response->setPublic();
+            $response->setMaxAge(300);
+
+            return $response;
+        }
         if ($provider instanceof GoogleCloudStorageProvider) {
             return $this->googleFile($request, $provider, $file);
         }
